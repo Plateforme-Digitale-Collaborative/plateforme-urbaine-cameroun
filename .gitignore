@@ -13,3 +13,8 @@ local.mk
 ###> php-cs-fixer ###
 .php-cs-fixer.cache
 ###< php-cs-fixer ###
+
+###> dépendances JS (jamais versionnées) ###
+node_modules/
+.vite/
+###< dépendances JS ###
