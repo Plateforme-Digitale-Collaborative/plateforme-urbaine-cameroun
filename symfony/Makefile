@@ -64,7 +64,7 @@ run-alice-fixtures:	## Run only the Alice (YAML) fixtures - WARNING: purges the 
 	@$(SYMFONY) ha:fi:lo -n -vvv
 
 run-divercity-fixtures:	## Run only the Doctrine fixtures (DiverCity), without purging
-	@$(SYMFONY) do:fi:lo -n --append
+	@$(SYMFONY) do:fi:lo -n --append --group=divercity
 
 make-migration:		## Create a new migration
 	@$(SYMFONY) make:migration

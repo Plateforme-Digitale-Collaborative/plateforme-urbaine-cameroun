@@ -5,8 +5,8 @@ namespace App\DataFixtures\DiverCity;
 use App\DataFixtures\Factory\FixtureFileFactory;
 use App\Entity\DiverCity\Space;
 use App\Entity\GeoData;
-use App\Entity\User\User;
 use Doctrine\Bundle\FixturesBundle\Fixture;
+use Doctrine\Bundle\FixturesBundle\FixtureGroupInterface;
 use Doctrine\Persistence\ObjectManager;
 
 /**
@@ -16,12 +16,13 @@ use Doctrine\Persistence\ObjectManager;
  * Charge également les photos du carrousel affiché sur la fiche de l'espace,
  * depuis fixtures/images/divercity/.
  *
- * Prérequis : suppose que les utilisateurs de fixtures/users.yaml
- * (admin@test.com, editor@test.com, ...) sont déjà en base — `make run-fixtures`
- * lance `hautelook:fixtures:load` avant `doctrine:fixtures:load`, sinon
- * createdBy restera simplement à null.
+ * Idempotent (chargement en --append sur une base existante) : si un espace
+ * existe déjà, il est réutilisé tel quel et aucun second espace n'est créé.
+ *
+ * Utilisateurs : comptes Alice (admin@test.com...) s'ils existent, sinon
+ * premier administrateur de la base (cf. FixtureUserResolver).
  */
-class SpaceFixtures extends Fixture
+class SpaceFixtures extends Fixture implements FixtureGroupInterface
 {
     public const REFERENCE_MAIN_SPACE = 'divercity_space_main';
 
@@ -36,12 +37,23 @@ class SpaceFixtures extends Fixture
         'divercity-espace.jpg',
     ];
 
-    public function __construct(private readonly FixtureFileFactory $fileFactory)
-    {
+    public function __construct(
+        private readonly FixtureFileFactory $fileFactory,
+        private readonly FixtureUserResolver $userResolver,
+    ) {
     }
 
     public function load(ObjectManager $manager): void
     {
+        $existingSpace = $manager->getRepository(Space::class)->findOneBy(['name' => 'DiverCity Space'])
+            ?? $manager->getRepository(Space::class)->findOneBy([]);
+
+        if (null !== $existingSpace) {
+            $this->addReference(self::REFERENCE_MAIN_SPACE, $existingSpace);
+
+            return;
+        }
+
         $geoData = new GeoData();
         $geoData->setName('Golf Bastos, Yaoundé');
         $geoData->setOsmId('123456789');
@@ -61,7 +73,7 @@ class SpaceFixtures extends Fixture
         $space->setGeoData($geoData);
         $space->setIsValidated(true);
 
-        $admin = $manager->getRepository(User::class)->findOneBy(['email' => 'admin@test.com']);
+        $admin = $this->userResolver->resolve($manager, 'admin@test.com');
         if (null !== $admin) {
             $space->setCreatedBy($admin);
         }
@@ -84,5 +96,10 @@ class SpaceFixtures extends Fixture
         $manager->flush();
 
         $this->addReference(self::REFERENCE_MAIN_SPACE, $space);
+    }
+
+    public static function getGroups(): array
+    {
+        return ['divercity'];
     }
 }

@@ -16,20 +16,13 @@ use Doctrine\Migrations\AbstractMigration;
  * - administrative_scopes (actor, project) : les lignes vides reçoivent 'national' (même règle que
  *   Version20250407142831 pour les projets), puis la colonne passe NOT NULL.
  * - idx_project_slug : ancien index remplacé par idx_project_slug_is_validated.
- * - id : retire les DEFAULT nextval() hérités. Doctrine utilise la stratégie SEQUENCE
- *   et appelle nextval() lui-même ; les séquences sont conservées.
+ * - id : on NE touche PAS aux DEFAULT nextval() des colonnes id. Doctrine (stratégie SEQUENCE)
+ *   n'en a pas besoin, mais la prod les garde comme filet de sécurité pour les insertions SQL
+ *   directes (scripts/check-sequences-puc-prod.sh --fix les remet à chaque déploiement).
+ *   doctrine:schema:validate signalera donc des « ALTER id DROP DEFAULT » : écart attendu, à ignorer.
  */
 final class Version20261215101000 extends AbstractMigration
 {
-    private const ID_TABLES = [
-        'divercity.space_highlight', 'divercity.highlighted_resource', 'divercity.notification',
-        'divercity.space_statistic', 'divercity.status', 'divercity.blocked_period',
-        'divercity.booking_attachment', 'divercity.event_activity_type', 'divercity.information_source',
-        'geo_data', 'media_object', 'project_resource', 'admin3_boundary', 'highlighted_item',
-        'qgis_map', '"user"', 'user_like', 'user_password_token', 'admin1_boundary', 'page_view',
-        'refresh_tokens', 'connection_log', 'atlas', 'app_content_comment', 'qgis_project',
-    ];
-
     private const BANOC_INDEXES = [
         'actor' => 'UNIQ_447556F9EC3D194B',
         'project' => 'UNIQ_2FB3D0EEEC3D194B',
@@ -38,7 +31,7 @@ final class Version20261215101000 extends AbstractMigration
 
     public function getDescription(): string
     {
-        return 'Rattrapage : index uniques banoc_url, administrative_scopes NOT NULL, ancien index slug, DEFAULT des id';
+        return 'Rattrapage : index uniques banoc_url, administrative_scopes NOT NULL, ancien index slug';
     }
 
     public function up(Schema $schema): void
@@ -54,10 +47,6 @@ final class Version20261215101000 extends AbstractMigration
         }
 
         $this->addSql('DROP INDEX IF EXISTS idx_project_slug');
-
-        foreach (self::ID_TABLES as $table) {
-            $this->addSql(sprintf('ALTER TABLE %s ALTER id DROP DEFAULT', $table));
-        }
     }
 
     public function down(Schema $schema): void

@@ -13,6 +13,7 @@ use App\Entity\DiverCity\Status;
 use App\Entity\Resource;
 use App\Entity\User\User;
 use Doctrine\Bundle\FixturesBundle\Fixture;
+use Doctrine\Bundle\FixturesBundle\FixtureGroupInterface;
 use Doctrine\Common\DataFixtures\DependentFixtureInterface;
 use Doctrine\Persistence\ObjectManager;
 
@@ -27,13 +28,20 @@ use Doctrine\Persistence\ObjectManager;
  * Les dates sont relatives à la date de chargement : les réservations
  * acceptées à venir alimentent le calendrier de disponibilités et le bloc
  * "Activités à venir" de la fiche de l'espace.
+ *
+ * Idempotent : une réservation dont le titre existe déjà sur l'espace est
+ * ignorée. Sans comptes Alice, les réservations sont rattachées au premier
+ * administrateur de la base (cf. FixtureUserResolver). Seules les ressources
+ * validées et pas encore liées à une réservation sont rattachées.
  */
-class BookingFixtures extends Fixture implements DependentFixtureInterface
+class BookingFixtures extends Fixture implements DependentFixtureInterface, FixtureGroupInterface
 {
     public const REFERENCE_PREFIX = 'divercity_booking_';
 
-    public function __construct(private readonly FixtureFileFactory $fileFactory)
-    {
+    public function __construct(
+        private readonly FixtureFileFactory $fileFactory,
+        private readonly FixtureUserResolver $userResolver,
+    ) {
     }
 
     public function load(ObjectManager $manager): void
@@ -41,23 +49,26 @@ class BookingFixtures extends Fixture implements DependentFixtureInterface
         /** @var Space $space */
         $space = $this->getReference(SpaceFixtures::REFERENCE_MAIN_SPACE, Space::class);
 
-        $userRepository = $manager->getRepository(User::class);
-        $users = [
-            'admin@test.com' => $userRepository->findOneBy(['email' => 'admin@test.com']),
-            'editor@test.com' => $userRepository->findOneBy(['email' => 'editor@test.com']),
-            'lambda@test.com' => $userRepository->findOneBy(['email' => 'lambda@test.com']),
-        ];
+        $users = [];
+        foreach (['admin@test.com', 'editor@test.com', 'lambda@test.com'] as $email) {
+            $users[$email] = $this->userResolver->resolve($manager, $email);
+        }
 
-        // Ressources (fixtures Alice) réparties entre les réservations : une
-        // ressource ne peut être liée qu'à une seule réservation à la fois.
-        $availableResources = $manager->getRepository(Resource::class)
-            ->findBy(['isValidated' => true], ['name' => 'ASC'], 12);
+        $availableResources = $this->findAvailableResources($manager);
         $resourceCursor = 0;
+        $bookingRepository = $manager->getRepository(Booking::class);
 
         foreach ($this->bookingsData() as $index => $data) {
             $user = $users[$data['userEmail']] ?? null;
 
             if (null === $user) {
+                continue;
+            }
+
+            $existing = $bookingRepository->findOneBy(['space' => $space, 'title' => $data['title']]);
+            if (null !== $existing) {
+                $this->addReference(self::REFERENCE_PREFIX.($index + 1), $existing);
+
                 continue;
             }
 
@@ -151,6 +162,30 @@ class BookingFixtures extends Fixture implements DependentFixtureInterface
         }
 
         $manager->flush();
+    }
+
+    /**
+     * Ressources validées non encore liées à une réservation (une ressource ne
+     * peut être liée qu'à une seule réservation à la fois).
+     *
+     * @return resource[]
+     */
+    private function findAvailableResources(ObjectManager $manager): array
+    {
+        $resources = $manager->getRepository(Resource::class)
+            ->findBy(['isValidated' => true], ['name' => 'ASC'], 50);
+
+        $alreadyBooked = [];
+        foreach ($manager->getRepository(Booking::class)->findAll() as $booking) {
+            foreach ($booking->getResources() as $resource) {
+                $alreadyBooked[(string) $resource->getId()] = true;
+            }
+        }
+
+        return array_slice(array_values(array_filter(
+            $resources,
+            static fn (Resource $resource): bool => !isset($alreadyBooked[(string) $resource->getId()])
+        )), 0, 12);
     }
 
     /**
@@ -443,5 +478,10 @@ class BookingFixtures extends Fixture implements DependentFixtureInterface
             EventActivityTypeFixtures::class,
             InformationSourceFixtures::class,
         ];
+    }
+
+    public static function getGroups(): array
+    {
+        return ['divercity'];
     }
 }

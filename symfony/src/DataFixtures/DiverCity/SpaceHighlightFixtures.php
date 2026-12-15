@@ -7,6 +7,7 @@ use App\Entity\DiverCity\Space;
 use App\Entity\DiverCity\SpaceHighlight;
 use App\Entity\DiverCity\SpaceStatistic;
 use Doctrine\Bundle\FixturesBundle\Fixture;
+use Doctrine\Bundle\FixturesBundle\FixtureGroupInterface;
 use Doctrine\Common\DataFixtures\DependentFixtureInterface;
 use Doctrine\Persistence\ObjectManager;
 
@@ -17,8 +18,10 @@ use Doctrine\Persistence\ObjectManager;
  *
  * Les années sont calculées à partir de l'année courante pour que le jeu de
  * données reste cohérent quelle que soit la date de chargement.
+ *
+ * Idempotent : un couple (année, semestre) déjà présent est ignoré.
  */
-class SpaceHighlightFixtures extends Fixture implements DependentFixtureInterface
+class SpaceHighlightFixtures extends Fixture implements DependentFixtureInterface, FixtureGroupInterface
 {
     public function __construct(private readonly FixtureFileFactory $fileFactory)
     {
@@ -31,7 +34,19 @@ class SpaceHighlightFixtures extends Fixture implements DependentFixtureInterfac
 
         $currentYear = (int) date('Y');
 
+        $repository = $manager->getRepository(SpaceHighlight::class);
+
         foreach ($this->highlightsData($currentYear) as $data) {
+            $existing = $repository->findOneBy([
+                'space' => $space,
+                'year' => $data['year'],
+                'semester' => $data['semester'],
+            ]);
+
+            if (null !== $existing) {
+                continue;
+            }
+
             $highlight = new SpaceHighlight();
             $highlight->setSpace($space);
             $highlight->setYear($data['year']);
@@ -115,5 +130,10 @@ class SpaceHighlightFixtures extends Fixture implements DependentFixtureInterfac
         return [
             SpaceFixtures::class,
         ];
+    }
+
+    public static function getGroups(): array
+    {
+        return ['divercity'];
     }
 }

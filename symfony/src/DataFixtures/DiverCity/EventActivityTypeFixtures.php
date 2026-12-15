@@ -4,9 +4,10 @@ namespace App\DataFixtures\DiverCity;
 
 use App\Entity\DiverCity\EventActivityType;
 use Doctrine\Bundle\FixturesBundle\Fixture;
+use Doctrine\Bundle\FixturesBundle\FixtureGroupInterface;
 use Doctrine\Persistence\ObjectManager;
 
-class EventActivityTypeFixtures extends Fixture
+class EventActivityTypeFixtures extends Fixture implements FixtureGroupInterface
 {
     public const TYPES = [
         [
@@ -53,7 +54,16 @@ class EventActivityTypeFixtures extends Fixture
 
     public function load(ObjectManager $manager): void
     {
+        // Idempotent : ces types sont déjà insérés par la migration
+        // Version20260920160000, on ne crée que ceux qui manquent.
+        $repository = $manager->getRepository(EventActivityType::class);
+
         foreach (self::TYPES as $type) {
+            if (null !== $repository->findOneBy(['label' => $type['label']])
+                || null !== $repository->findOneBy(['shortLabel' => $type['shortLabel']])) {
+                continue;
+            }
+
             $eventActivityType = new EventActivityType();
             $eventActivityType->setLabel($type['label']);
             $eventActivityType->setShortLabel($type['shortLabel']);
@@ -62,5 +72,10 @@ class EventActivityTypeFixtures extends Fixture
         }
 
         $manager->flush();
+    }
+
+    public static function getGroups(): array
+    {
+        return ['divercity'];
     }
 }

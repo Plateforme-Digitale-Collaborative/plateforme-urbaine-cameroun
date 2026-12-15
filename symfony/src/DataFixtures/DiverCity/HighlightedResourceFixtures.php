@@ -6,6 +6,7 @@ use App\Entity\DiverCity\Booking;
 use App\Entity\DiverCity\HighlightedResource;
 use App\Entity\Resource;
 use Doctrine\Bundle\FixturesBundle\Fixture;
+use Doctrine\Bundle\FixturesBundle\FixtureGroupInterface;
 use Doctrine\Common\DataFixtures\DependentFixtureInterface;
 use Doctrine\Persistence\ObjectManager;
 
@@ -19,8 +20,11 @@ use Doctrine\Persistence\ObjectManager;
  * Les trois premières sont mises en avant (bloc "Actualités à la une"),
  * les suivantes restent éligibles mais non affichées, pour que le panneau
  * d'administration ait des lignes à activer/désactiver.
+ *
+ * Idempotent : une ressource déjà présente dans la table est ignorée, et
+ * rien n'est mis à la une si des ressources le sont déjà.
  */
-class HighlightedResourceFixtures extends Fixture implements DependentFixtureInterface
+class HighlightedResourceFixtures extends Fixture implements DependentFixtureInterface, FixtureGroupInterface
 {
     private const HIGHLIGHTED_COUNT = 3;
 
@@ -32,10 +36,16 @@ class HighlightedResourceFixtures extends Fixture implements DependentFixtureInt
             return;
         }
 
+        $repository = $manager->getRepository(HighlightedResource::class);
+        $canHighlight = null === $repository->findOneBy(['isHighlighted' => true]);
         $position = 0;
 
         foreach ($resources as $index => $resource) {
-            $isHighlighted = $index < self::HIGHLIGHTED_COUNT;
+            if (null !== $repository->findOneBy(['resourceId' => (string) $resource->getId()])) {
+                continue;
+            }
+
+            $isHighlighted = $canHighlight && $index < self::HIGHLIGHTED_COUNT;
 
             $highlightedResource = new HighlightedResource();
             $highlightedResource->setResourceId((string) $resource->getId());
@@ -81,5 +91,10 @@ class HighlightedResourceFixtures extends Fixture implements DependentFixtureInt
         return [
             BookingFixtures::class,
         ];
+    }
+
+    public static function getGroups(): array
+    {
+        return ['divercity'];
     }
 }

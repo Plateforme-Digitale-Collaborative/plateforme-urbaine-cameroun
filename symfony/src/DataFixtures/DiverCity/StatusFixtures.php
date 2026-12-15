@@ -4,9 +4,10 @@ namespace App\DataFixtures\DiverCity;
 
 use App\Entity\DiverCity\Status;
 use Doctrine\Bundle\FixturesBundle\Fixture;
+use Doctrine\Bundle\FixturesBundle\FixtureGroupInterface;
 use Doctrine\Persistence\ObjectManager;
 
-class StatusFixtures extends Fixture
+class StatusFixtures extends Fixture implements FixtureGroupInterface
 {
     public const STATUSES = [
         'EN_ATTENTE' => 'En attente',
@@ -18,7 +19,15 @@ class StatusFixtures extends Fixture
 
     public function load(ObjectManager $manager): void
     {
+        // Idempotent : ces statuts sont déjà insérés par la migration
+        // Version20260920160000, on ne crée que ceux qui manquent.
+        $repository = $manager->getRepository(Status::class);
+
         foreach (self::STATUSES as $code => $label) {
+            if (null !== $repository->findOneBy(['code' => $code])) {
+                continue;
+            }
+
             $status = new Status();
             $status->setCode($code);
             $status->setLabel($label);
@@ -26,5 +35,10 @@ class StatusFixtures extends Fixture
         }
 
         $manager->flush();
+    }
+
+    public static function getGroups(): array
+    {
+        return ['divercity'];
     }
 }

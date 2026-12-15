@@ -6,6 +6,7 @@ use App\Entity\DiverCity\BlockedPeriod;
 use App\Entity\DiverCity\Space;
 use App\Entity\User\User;
 use Doctrine\Bundle\FixturesBundle\Fixture;
+use Doctrine\Bundle\FixturesBundle\FixtureGroupInterface;
 use Doctrine\Common\DataFixtures\DependentFixtureInterface;
 use Doctrine\Persistence\ObjectManager;
 use Symfony\Component\Uid\Uuid;
@@ -17,17 +18,32 @@ use Symfony\Component\Uid\Uuid;
  *
  * Les dates sont relatives à la date de chargement afin que le calendrier de
  * disponibilités affiche toujours quelque chose.
+ *
+ * Idempotent : si la première période (maintenance) existe déjà pour
+ * l'espace, le jeu est considéré comme chargé et rien n'est recréé.
  */
-class BlockedPeriodFixtures extends Fixture implements DependentFixtureInterface
+class BlockedPeriodFixtures extends Fixture implements DependentFixtureInterface, FixtureGroupInterface
 {
+    private const MARKER_REASON = 'Maintenance technique de la salle (sonorisation et vidéoprojecteur)';
+
+    public function __construct(private readonly FixtureUserResolver $userResolver)
+    {
+    }
+
     public function load(ObjectManager $manager): void
     {
         /** @var Space $space */
         $space = $this->getReference(SpaceFixtures::REFERENCE_MAIN_SPACE, Space::class);
 
-        $userRepository = $manager->getRepository(User::class);
-        $admin = $userRepository->findOneBy(['email' => 'admin@test.com']);
-        $editor = $userRepository->findOneBy(['email' => 'editor@test.com']);
+        $alreadyLoaded = $manager->getRepository(BlockedPeriod::class)
+            ->findOneBy(['space' => $space, 'reason' => self::MARKER_REASON]);
+
+        if (null !== $alreadyLoaded) {
+            return;
+        }
+
+        $admin = $this->userResolver->resolve($manager, 'admin@test.com');
+        $editor = $this->userResolver->resolve($manager, 'editor@test.com');
 
         // 1. Maintenance technique ponctuelle (journée entière).
         $this->createBlockedPeriod(
@@ -36,7 +52,7 @@ class BlockedPeriodFixtures extends Fixture implements DependentFixtureInterface
             '+3 days',
             '08:00',
             '18:00',
-            'Maintenance technique de la salle (sonorisation et vidéoprojecteur)',
+            self::MARKER_REASON,
             $admin,
             createdAtModifier: '-10 days',
         );
@@ -137,5 +153,10 @@ class BlockedPeriodFixtures extends Fixture implements DependentFixtureInterface
         return [
             SpaceFixtures::class,
         ];
+    }
+
+    public static function getGroups(): array
+    {
+        return ['divercity'];
     }
 }
