@@ -26,7 +26,7 @@
         </span>
         <span>
           <v-icon icon="$clockOutline" />
-          <span>{{ booking.startTime }} - {{ booking.endTime }}</span>
+          <span>{{ formattedHours }}</span>
         </span>
         <span v-if="booking.participantCount">
           <v-icon icon="$accountGroup" />
@@ -48,6 +48,7 @@
 import GenericInfoCard from '@/components/global/GenericInfoCard.vue'
 import type { PublicBooking } from '@/models/interfaces/divercity/Booking'
 import { localizeDate } from '@/services/utils/UtilsService'
+import { formatBookingHours, formatBookingPeriod } from '@/services/utils/divercity/bookingPeriod'
 import { computed } from 'vue'
 
 const props = withDefaults(
@@ -59,7 +60,8 @@ const props = withDefaults(
     compact: false
   }
 )
-const formattedDate = computed(() => localizeDate(props.booking.date))
+const formattedDate = computed(() => formatBookingPeriod(props.booking))
+const formattedHours = computed(() => formatBookingHours(props.booking))
 const date = computed(() => new Date(props.booking.date).getDate())
 const month = computed(() => localizeDate(props.booking.date, { month: 'short' }))
 const fullActivityTypeLabel = computed(() => {

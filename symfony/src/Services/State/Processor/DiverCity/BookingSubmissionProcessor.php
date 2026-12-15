@@ -6,9 +6,8 @@ use ApiPlatform\Metadata\Operation;
 use ApiPlatform\State\ProcessorInterface;
 use App\Entity\DiverCity\Booking;
 use App\Entity\DiverCity\Notification;
-use App\Repository\DiverCity\BlockedPeriodRepository;
-use App\Repository\DiverCity\BookingRepository;
 use App\Repository\DiverCity\StatusRepository;
+use App\Services\Service\DiverCity\BookingSlotChecker;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\SecurityBundle\Security;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
@@ -18,10 +17,10 @@ use Symfony\Component\HttpKernel\Exception\UnprocessableEntityHttpException;
  * Traite la soumission d'une nouvelle demande de réservation (POST /divercity/bookings).
  *
  *   - le demandeur doit être un utilisateur connecté (pas de compte = pas de réservation)
- *   - le créneau ne doit pas être dans le passé
- *   - le créneau doit être réservé au moins 48h à l'avance
- *   - le créneau ne doit pas être déjà occupé par une réservation acceptée
- *   - le créneau ne doit pas tomber dans une période bloquée par un admin
+ *   - la réservation couvre un ou plusieurs jours (un créneau par jour, cf. BookingSlot)
+ *   - aucun jour ne doit être dans le passé, et le premier au moins 48h à l'avance
+ *   - aucun jour ne doit être déjà occupé par une réservation acceptée
+ *   - aucun jour ne doit tomber dans une période bloquée par un admin
  *   - le nombre de participants ne doit pas dépasser la capacité de l'espace
  *   - un ordre du jour et un document ressource sont obligatoires
  *   - le statut initial est toujours "En attente"
@@ -29,14 +28,11 @@ use Symfony\Component\HttpKernel\Exception\UnprocessableEntityHttpException;
  */
 class BookingSubmissionProcessor implements ProcessorInterface
 {
-    private const MINIMUM_ADVANCE_HOURS = 48;
-
     public function __construct(
         #[Autowire(service: 'api_platform.doctrine.orm.state.persist_processor')]
         private ProcessorInterface $persistProcessor,
         private Security $security,
-        private BookingRepository $bookingRepository,
-        private BlockedPeriodRepository $blockedPeriodRepository,
+        private BookingSlotChecker $slotChecker,
         private StatusRepository $statusRepository,
         private EntityManagerInterface $entityManager,
         // TODO: brancher ici ton service d'envoi réel (mailer Symfony et/ou client WhatsApp Business API).
@@ -61,54 +57,12 @@ class BookingSubmissionProcessor implements ProcessorInterface
             throw new UnprocessableEntityHttpException('L\'espace à réserver est obligatoire.');
         }
 
-        // 2. Le créneau demandé ne doit pas être dans le passé, et doit respecter
-        //    un délai minimum de 48h pour permettre le traitement de la demande.
-        $date = $data->getDate();
-        $startTime = $data->getStartTime();
-
-        if (null === $date || null === $startTime) {
-            throw new UnprocessableEntityHttpException('La date et l\'heure de début sont obligatoires.');
-        }
-
-        $bookingDateTime = \DateTimeImmutable::createFromFormat(
-            'Y-m-d H:i:s',
-            $date->format('Y-m-d').' '.$startTime->format('H:i:s'),
-        );
-
-        if (false === $bookingDateTime) {
-            throw new UnprocessableEntityHttpException('La date ou l\'heure de la réservation est invalide.');
-        }
-
-        $now = new \DateTimeImmutable();
-        $minimumBookingDateTime = $now->modify(sprintf('+%d hours', self::MINIMUM_ADVANCE_HOURS));
-
-        if ($bookingDateTime < $now) {
-            throw new UnprocessableEntityHttpException('Impossible de réserver un créneau déjà passé.');
-        }
-
-        if ($bookingDateTime < $minimumBookingDateTime) {
-            throw new UnprocessableEntityHttpException(sprintf('Les réservations doivent être effectuées au moins %dh à l\'avance. Le créneau le plus proche disponible est le %s.', self::MINIMUM_ADVANCE_HOURS, $minimumBookingDateTime->format('d/m/Y à H:i')));
-        }
-
-        // 3. Vérifie que le créneau n'est pas déjà pris par une réservation acceptée.
-        if ($this->bookingRepository->hasConflictingBooking(
-            $space,
-            $data->getDate(),
-            $data->getStartTime(),
-            $data->getEndTime(),
-        )) {
-            throw new UnprocessableEntityHttpException('Ce créneau est déjà réservé.');
-        }
-
-        // 4. Vérifie que le créneau ne tombe pas dans une période bloquée par un admin.
-        if ($this->blockedPeriodRepository->isPeriodBlocked(
-            $space,
-            $data->getDate(),
-            $data->getStartTime(),
-            $data->getEndTime(),
-        )) {
-            throw new UnprocessableEntityHttpException('Ce créneau est indisponible.');
-        }
+        // 2. Chaque jour demandé doit être dans le futur, avec 48h de délai
+        //    minimum, libre de toute réservation acceptée et hors période bloquée.
+        $data->refreshScheduleSummary();
+        $this->slotChecker->assertNotTooSoon($data);
+        $this->slotChecker->assertNoConflict($data);
+        $this->slotChecker->assertNotBlocked($data);
 
         // 5. Vérifie que le nombre de participants respecte la capacité de l'espace.
         if ($data->getParticipantCount() > $space->getMaxCapacity()) {
@@ -134,9 +88,9 @@ class BookingSubmissionProcessor implements ProcessorInterface
             $notification->setUser($currentUser);
             $notification->setType(Notification::TYPE_SUBMISSION);
             $notification->setContent(sprintf(
-                'Votre demande de réservation pour "%s" le %s a bien été enregistrée. Elle est en attente de traitement.',
+                'Votre demande de réservation pour "%s" %s a bien été enregistrée. Elle est en attente de traitement.',
                 $space->getName(),
-                $data->getDate()->format('d/m/Y'),
+                $data->getPeriodLabel(),
             ));
 
             // 8. Envoi réel de la notification (mail et/ou WhatsApp).

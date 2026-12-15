@@ -6,7 +6,7 @@ use ApiPlatform\Metadata\Operation;
 use ApiPlatform\State\ProviderInterface;
 use App\ApiResource\DiverCity\SpaceAvailability;
 use App\Repository\DiverCity\BlockedPeriodRepository;
-use App\Repository\DiverCity\BookingRepository;
+use App\Repository\DiverCity\BookingSlotRepository;
 use App\Repository\DiverCity\SpaceRepository;
 use Symfony\Component\HttpFoundation\RequestStack;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
@@ -24,7 +24,7 @@ class SpaceAvailabilityProvider implements ProviderInterface
 {
     public function __construct(
         private SpaceRepository $spaceRepository,
-        private BookingRepository $bookingRepository,
+        private BookingSlotRepository $bookingSlotRepository,
         private BlockedPeriodRepository $blockedPeriodRepository,
         private RequestStack $requestStack,
     ) {
@@ -35,8 +35,6 @@ class SpaceAvailabilityProvider implements ProviderInterface
      */
     public function provide(Operation $operation, array $uriVariables = [], array $context = []): array
     {
-        error_log('SpaceAvailabilityProvider::provide appelé avec spaceId='.($uriVariables['spaceId'] ?? 'ABSENT'));
-
         $space = $this->spaceRepository->find(Uuid::fromString($uriVariables['spaceId']));
         if (null === $space) {
             throw new NotFoundHttpException('Espace introuvable.');
@@ -48,12 +46,17 @@ class SpaceAvailabilityProvider implements ProviderInterface
 
         $availabilities = [];
 
-        foreach ($this->bookingRepository->findAcceptedBetween($space, $dateFrom, $dateTo) as $booking) {
+        // Une entrée par jour réservé : une réservation sur plusieurs jours
+        // occupe chacun de ses jours avec ses propres horaires.
+        // L'id garde le préfixe "booking-{uuid}" (le front s'en sert pour
+        // exclure la réservation en cours d'édition), suivi de la date.
+        foreach ($this->bookingSlotRepository->findAcceptedBetween($space, $dateFrom, $dateTo) as $slot) {
+            $booking = $slot->getBooking();
             $availability = new SpaceAvailability();
-            $availability->setId('booking-'.$booking->getId());
-            $availability->setDate($booking->getDate());
-            $availability->setStartTime($booking->getStartTime());
-            $availability->setEndTime($booking->getEndTime());
+            $availability->setId('booking-'.$booking->getId().'-'.$slot->getDate()->format('Y-m-d'));
+            $availability->setDate($slot->getDate());
+            $availability->setStartTime($slot->getStartTime());
+            $availability->setEndTime($slot->getEndTime());
             $availability->setType(SpaceAvailability::TYPE_BOOKING);
             $availability->setTitle($booking->getTitle());
             $availability->setEventActivityTypeLabel($booking->getEventActivityType()?->getLabel());

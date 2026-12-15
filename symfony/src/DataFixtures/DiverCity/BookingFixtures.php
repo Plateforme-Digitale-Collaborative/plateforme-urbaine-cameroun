@@ -5,6 +5,7 @@ namespace App\DataFixtures\DiverCity;
 use App\DataFixtures\Factory\FixtureFileFactory;
 use App\Entity\DiverCity\Booking;
 use App\Entity\DiverCity\BookingAttachment;
+use App\Entity\DiverCity\BookingSlot;
 use App\Entity\DiverCity\EventActivityType;
 use App\Entity\DiverCity\InformationSource;
 use App\Entity\DiverCity\Notification;
@@ -89,9 +90,16 @@ class BookingFixtures extends Fixture implements DependentFixtureInterface, Fixt
             $booking->setRole($data['role']);
             $booking->setEmail($data['email']);
             $booking->setPhone($data['phone']);
-            $booking->setDate(new \DateTime($data['dateModifier']));
-            $booking->setStartTime(new \DateTime($data['startTime']));
-            $booking->setEndTime(new \DateTime($data['endTime']));
+            // Un créneau par jour : soit la liste 'slots' (réservation sur
+            // plusieurs jours), soit un seul jour (dateModifier/startTime/endTime).
+            $slotsData = $data['slots'] ?? [[$data['dateModifier'], $data['startTime'], $data['endTime']]];
+            foreach ($slotsData as [$dateModifier, $startTime, $endTime]) {
+                $slot = new BookingSlot();
+                $slot->setDate(new \DateTime($dateModifier));
+                $slot->setStartTime(new \DateTime($startTime));
+                $slot->setEndTime(new \DateTime($endTime));
+                $booking->addSlot($slot);
+            }
             $booking->setParticipantCount($data['participantCount']);
             $booking->setAdditionalInformation($data['additionalInformation']);
             $booking->setRefusalReason($data['refusalReason'] ?? null);
@@ -465,6 +473,58 @@ class BookingFixtures extends Fixture implements DependentFixtureInterface, Fixt
                 'processedByEmail' => 'editor@test.com',
                 'cancellationReason' => 'Indisponibilité de l\'équipe municipale, report demandé par le demandeur.',
                 'hasOtherAttachment' => false,
+                'resourceCount' => 0,
+            ],
+            // Réservation sur plusieurs jours, mêmes horaires chaque jour.
+            [
+                'title' => 'Bootcamp « Ville intelligente » — 3 jours',
+                'userEmail' => 'lambda@test.com',
+                'statusCode' => 'ACCEPTEE',
+                'eventActivityTypeShortLabel' => 'Formation',
+                'informationSourceLabel' => 'Réseaux sociaux',
+                'lastName' => 'Kamga',
+                'firstName' => 'Rodrigue',
+                'organization' => 'Smart Cities Lab Cameroun',
+                'role' => 'Directeur des programmes',
+                'email' => 'r.kamga@example.cm',
+                'phone' => '+237 691 22 33 44',
+                'slots' => [
+                    ['+33 days', '09:00', '16:00'],
+                    ['+34 days', '09:00', '16:00'],
+                    ['+35 days', '09:00', '16:00'],
+                ],
+                'participantCount' => 30,
+                'additionalInformation' => 'Trois journées consécutives, mêmes horaires : prévoir la salle en configuration atelier.',
+                'submittedAtModifier' => '-6 days',
+                'processedAtModifier' => '-3 days',
+                'processedByEmail' => 'editor@test.com',
+                'hasOtherAttachment' => false,
+                'resourceCount' => 0,
+            ],
+            // Réservation sur plusieurs jours, horaires différents selon le jour.
+            [
+                'title' => 'Forum des acteurs de l\'urbain — édition régionale',
+                'userEmail' => 'lambda@test.com',
+                'statusCode' => 'EN_ATTENTE',
+                'eventActivityTypeShortLabel' => 'Séminaire / Colloque',
+                'informationSourceLabel' => 'Réseau des acteurs de la plateforme Urbaine',
+                'lastName' => 'Essomba',
+                'firstName' => 'Brigitte',
+                'organization' => 'PNAU — Antenne du Centre',
+                'role' => 'Chargée de communication',
+                'email' => 'b.essomba@example.cm',
+                'phone' => '+237 670 98 76 54',
+                'slots' => [
+                    ['+40 days', '14:00', '17:30'],
+                    ['+41 days', '08:30', '17:30'],
+                    ['+42 days', '08:30', '12:00'],
+                ],
+                'participantCount' => 45,
+                'additionalInformation' => 'Installation l\'après-midi du premier jour, forum le deuxième jour, restitution le matin du troisième.',
+                'submittedAtModifier' => '-1 day',
+                'processedAtModifier' => null,
+                'processedByEmail' => null,
+                'hasOtherAttachment' => true,
                 'resourceCount' => 0,
             ],
         ];

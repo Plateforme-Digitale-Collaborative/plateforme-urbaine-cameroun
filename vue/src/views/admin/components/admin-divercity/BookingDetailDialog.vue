@@ -81,7 +81,7 @@
                 <v-icon :icon="field.icon" size="14" class="FieldCard__icon" />
                 <span class="FieldCard__label">{{ field.label }}</span>
               </div>
-              <span class="FieldCard__value">{{ field.value }}</span>
+              <span class="FieldCard__value" style="white-space: pre-line">{{ field.value }}</span>
             </div>
           </div>
         </section>
@@ -147,6 +147,11 @@ import BookingDecisionActions from './BookingDecisionActions.vue'
 import { i18n } from '@/plugins/i18n'
 import { localizeDate } from '@/services/utils/UtilsService'
 import { computed } from 'vue'
+import {
+  formatBookingPeriod,
+  formatBookingSlotLines,
+  getCommonHours
+} from '@/services/utils/divercity/bookingPeriod'
 
 const props = defineProps<{
   show: boolean
@@ -184,7 +189,7 @@ const eventActivityTypeLabel = computed(() => {
   return type && typeof type === 'object' ? type.label : null
 })
 
-const formattedDate = computed(() => (props.booking?.date ? localizeDate(props.booking.date) : ''))
+const formattedDate = computed(() => (props.booking ? formatBookingPeriod(props.booking) : ''))
 const formattedSubmittedAt = computed(() =>
   props.booking?.submittedAt ? localizeDate(props.booking.submittedAt) : ''
 )
@@ -263,7 +268,8 @@ const slotFields = computed(() => {
     {
       icon: '$clockOutline',
       label: i18n.t('divercity.admin.detail.time'),
-      value: `${props.booking.startTime} - ${props.booking.endTime}`
+      // Mêmes horaires chaque jour : une ligne ; sinon le détail jour par jour.
+      value: getCommonHours(props.booking) ?? formatBookingSlotLines(props.booking)
     },
     {
       icon: '$accountGroupOutline',

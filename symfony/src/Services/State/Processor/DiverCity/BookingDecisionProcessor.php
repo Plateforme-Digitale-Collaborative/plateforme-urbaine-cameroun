@@ -9,6 +9,7 @@ use App\Entity\DiverCity\Notification;
 use App\Repository\DiverCity\BookingRepository;
 use App\Services\Mailer\DiverCity\BookingAcceptedMailer;
 use App\Services\Mailer\DiverCity\BookingRejectedMailer;
+use App\Services\Service\DiverCity\BookingSlotChecker;
 use Doctrine\ORM\EntityManagerInterface;
 use Psr\Log\LoggerInterface;
 use Symfony\Bundle\SecurityBundle\Security;
@@ -41,6 +42,7 @@ class BookingDecisionProcessor implements ProcessorInterface
         private ProcessorInterface $persistProcessor,
         private Security $security,
         private BookingRepository $bookingRepository,
+        private BookingSlotChecker $slotChecker,
         private EntityManagerInterface $entityManager,
         private LoggerInterface $logger,
         private BookingAcceptedMailer $bookingAcceptedMailer,
@@ -85,16 +87,8 @@ class BookingDecisionProcessor implements ProcessorInterface
         // (on exclut la réservation courante de la vérification, sinon elle
         // se détecterait elle-même en conflit).
         if ('ACCEPTEE' === $newStatus->getCode()) {
-            $space = $data->getSpace();
-            if ($this->bookingRepository->hasConflictingBooking(
-                $space,
-                $data->getDate(),
-                $data->getStartTime(),
-                $data->getEndTime(),
-                $data->getId(),
-            )) {
-                throw new UnprocessableEntityHttpException('Ce créneau a déjà été accepté sur une autre réservation entre-temps.');
-            }
+            // Vérifié jour par jour pour une réservation sur plusieurs jours.
+            $this->slotChecker->assertNoConflict($data, excludeItself: true);
         }
 
         $data->setProcessingUser($admin);
@@ -114,8 +108,8 @@ class BookingDecisionProcessor implements ProcessorInterface
             $notification->setType(Notification::TYPE_DECISION);
             $notification->setSentAt(new \DateTime());
             $notification->setContent('ACCEPTEE' === $newStatus->getCode()
-                ? sprintf('Votre réservation pour "%s" le %s a été acceptée.', $booking->getSpace()->getName(), $booking->getDate()->format('d/m/Y'))
-                : sprintf('Votre réservation pour "%s" le %s a été refusée. Motif : %s', $booking->getSpace()->getName(), $booking->getDate()->format('d/m/Y'), $booking->getRefusalReason())
+                ? sprintf('Votre réservation pour "%s" %s a été acceptée.', $booking->getSpace()->getName(), $booking->getPeriodLabel())
+                : sprintf('Votre réservation pour "%s" %s a été refusée. Motif : %s', $booking->getSpace()->getName(), $booking->getPeriodLabel(), $booking->getRefusalReason())
             );
             $this->entityManager->persist($notification);
             $this->entityManager->flush();

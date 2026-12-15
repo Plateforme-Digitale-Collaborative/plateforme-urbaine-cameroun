@@ -1,11 +1,15 @@
 <template>
-  <v-menu :close-on-content-click="false" location="bottom start">
+  <v-menu v-model="isOpen" :close-on-content-click="false" location="bottom start">
     <template v-slot:activator="{ props: menuProps }">
       <v-text-field
         density="compact"
         variant="outlined"
         readonly
         :model-value="displayValue"
+        :placeholder="placeholder"
+        :error-messages="errorMessages"
+        :disabled="disabled"
+        hide-details="auto"
         append-inner-icon="$calendar"
         v-bind="menuProps"
       />
@@ -34,6 +38,7 @@
           :class="{
             'BookingCalendarField__cell--empty': !cell,
             'BookingCalendarField__cell--past': cell && cell.isPast,
+            'BookingCalendarField__cell--inRange': cell && isInRange(cell.iso),
             'BookingCalendarField__cell--partial': cell && occupancy[cell.iso] === 'partial',
             'BookingCalendarField__cell--full': cell && occupancy[cell.iso] === 'full',
             'BookingCalendarField__cell--selected': cell && modelValue === cell.iso
@@ -65,12 +70,36 @@ import { SpacesService } from '@/services/divercity/SpacesService'
 const props = defineProps<{
   spaceId: string
   modelValue: string | null
+  /** Première date sélectionnable (ISO), en plus du passé toujours désactivé. */
+  minDate?: string | null
+  /** Plage à surligner (ISO), ex. du début à la fin d'une réservation. */
+  rangeStart?: string | null
+  rangeEnd?: string | null
+  placeholder?: string
+  errorMessages?: string | string[]
+  disabled?: boolean
 }>()
 const emit = defineEmits(['update:modelValue'])
 
 const today = new Date()
+const isOpen = ref(false)
 const viewYear = ref(today.getFullYear())
 const viewMonth = ref(today.getMonth())
+
+// À l'ouverture, on affiche le mois de la date choisie (ou de la date minimale).
+watch(isOpen, (open) => {
+  const reference = props.modelValue || props.minDate
+  if (open && reference) {
+    const [year, month] = reference.split('-').map(Number)
+    viewYear.value = year
+    viewMonth.value = month - 1
+  }
+})
+
+function isInRange(iso: string): boolean {
+  if (!props.rangeStart || !props.rangeEnd) return false
+  return iso >= props.rangeStart && iso <= props.rangeEnd
+}
 
 const weekdayLabels = ['Lun', 'Mar', 'Mer', 'Jeu', 'Ven', 'Sam', 'Dim']
 
@@ -101,7 +130,8 @@ const calendarCells = computed(() => {
   for (let i = 0; i < leadingBlanks; i++) cells.push(null)
   for (let day = 1; day <= daysInMonth; day++) {
     const iso = toIso(viewYear.value, viewMonth.value, day)
-    cells.push({ day, iso, isPast: iso < todayIso })
+    const minIso = props.minDate && props.minDate > todayIso ? props.minDate : todayIso
+    cells.push({ day, iso, isPast: iso < minIso })
   }
   return cells
 })
@@ -138,6 +168,7 @@ async function loadMonthOccupancy() {
 
 function select(iso: string) {
   emit('update:modelValue', iso)
+  isOpen.value = false
 }
 
 function goToPreviousMonth() {
@@ -209,6 +240,11 @@ watch([viewYear, viewMonth], loadMonthOccupancy, { immediate: true })
     &--past {
       opacity: 0.35;
       cursor: not-allowed;
+    }
+    &--inRange {
+      // Contour plutôt que fond : les couleurs d'occupation restent visibles.
+      background-color: rgba(var(--v-theme-main-blue), 0.12);
+      box-shadow: inset 0 0 0 2px rgba(var(--v-theme-main-blue), 0.45);
     }
     &--partial {
       background-color: rgb(var(--v-theme-light-yellow));

@@ -1,6 +1,6 @@
 {# booking_cancelled_by_user.html.twig #}
 {{ 'mail.divercity.booking_cancelled_by_user.content'|trans({
     'space_name': booking.space.name,
-    'date': booking.date|date('d/m/Y'),
+    'date': booking.periodLabel,
     'user_fullname': booking.firstName ~ ' ' ~ booking.lastName,
 })|raw }}

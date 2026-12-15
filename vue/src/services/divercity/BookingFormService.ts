@@ -3,6 +3,7 @@ import { toTypedSchema } from '@vee-validate/zod'
 import { useField, useForm } from 'vee-validate'
 import { z } from 'zod'
 import { CommonZodSchema } from '@/services/forms/CommonZodSchema'
+import type { BookingSlot } from '@/models/interfaces/divercity/Booking'
 
 export class BookingFormService {
   static getBookingForm(defaults: Record<string, any> = {}, isEditMode = false) {
@@ -35,10 +36,22 @@ export class BookingFormService {
         .number({ required_error: i18n.t('forms.errorMessages.required') })
         .positive({ message: i18n.t('forms.errorMessages.positive') }),
 
-      // Étape 3 — Créneau souhaité
-      date: z.string({ required_error: i18n.t('forms.errorMessages.required') }),
-      startTime: z.string({ required_error: i18n.t('forms.errorMessages.required') }),
-      endTime: z.string({ required_error: i18n.t('forms.errorMessages.required') })
+      // Étape 3 — Créneau souhaité : un créneau (date + horaires) par jour,
+      // de la date de début à la date de fin.
+      slots: z
+        .array(
+          z
+            .object({
+              date: z.string().min(1),
+              startTime: z.string().min(1, { message: i18n.t('forms.errorMessages.required') }),
+              endTime: z.string().min(1, { message: i18n.t('forms.errorMessages.required') })
+            })
+            .refine((slot) => slot.endTime > slot.startTime, {
+              message: i18n.t('divercity.booking.schedule.endBeforeStart')
+            }),
+          { required_error: i18n.t('divercity.booking.schedule.datesRequired') }
+        )
+        .min(1, { message: i18n.t('divercity.booking.schedule.datesRequired') })
     })
 
     const { errors, handleSubmit, isSubmitting, values, setValues } = useForm({
@@ -68,9 +81,7 @@ export class BookingFormService {
         validateOnValueUpdate: false
       }),
       participantCount: useField<number>('participantCount', '', { validateOnValueUpdate: false }),
-      date: useField<string>('date', '', { validateOnValueUpdate: false }),
-      startTime: useField<string>('startTime', '', { validateOnValueUpdate: false }),
-      endTime: useField<string>('endTime', '', { validateOnValueUpdate: false })
+      slots: useField<BookingSlot[]>('slots', '', { validateOnValueUpdate: false })
     }
 
     const stepFields: Record<number, (keyof typeof form)[]> = {
@@ -84,7 +95,7 @@ export class BookingFormService {
         'additionalInformation',
         'participantCount'
       ],
-      3: ['date', 'startTime', 'endTime']
+      3: ['slots']
     }
 
     return { form, errors, handleSubmit, isSubmitting, values, setValues, stepFields }
