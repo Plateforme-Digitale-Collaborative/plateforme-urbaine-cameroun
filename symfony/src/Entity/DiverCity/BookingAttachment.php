@@ -16,6 +16,8 @@ use Symfony\Component\Validator\Constraints as Assert;
  */
 #[ORM\Entity(repositoryClass: BookingAttachmentRepository::class)]
 #[ORM\Table(name: 'booking_attachment', schema: 'divercity')]
+// Index créé par les migrations : déclaré ici pour que doctrine:migrations:diff arrête de le supprimer.
+#[ORM\Index(name: 'idx_booking_attachment_type', columns: ['booking_id', 'type'])]
 class BookingAttachment
 {
     public const TYPE_AGENDA = 'AGENDA';

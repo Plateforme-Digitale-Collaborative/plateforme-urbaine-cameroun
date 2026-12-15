@@ -39,6 +39,7 @@ use Symfony\Component\Uid\Uuid;
 use Symfony\Component\Validator\Constraints as Assert;
 
 #[ORM\Entity(repositoryClass: ResourceRepository::class)]
+#[ORM\Index(name: 'idx_resource_actor', columns: ['actor_id'])]
 #[ApiResource(
     paginationEnabled: false,
     operations: [

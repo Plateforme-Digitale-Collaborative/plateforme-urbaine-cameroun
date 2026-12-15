@@ -216,7 +216,7 @@ class Actor
     #[Groups([Actor::ACTOR_READ_ITEM, Actor::ACTOR_READ_COLLECTION])]
     protected ?\DateTimeInterface $updatedAt;
 
-    #[ORM\ManyToOne(targetEntity: User::class)]
+    #[ORM\ManyToOne(targetEntity: User::class, inversedBy: 'actorsCreated')]
     #[ORM\JoinColumn(nullable: true, onDelete: 'SET NULL', name: 'created_by')]
     #[Gedmo\Blameable(on: 'create')]
     #[Groups([Actor::ACTOR_READ_ITEM])]

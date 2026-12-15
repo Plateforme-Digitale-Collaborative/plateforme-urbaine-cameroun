@@ -41,7 +41,8 @@ use Symfony\Component\Validator\Constraints as Assert;
 #[ORM\UniqueConstraint(
     name: 'uniq_actor_active_focal_point',
     columns: ['actor_id'],
-    options: ['where' => "(role = 'focal_point' AND ended_at IS NULL)"]
+    // Prédicat écrit tel que PostgreSQL le renvoie, sinon doctrine:migrations:diff le recrée à chaque fois.
+    options: ['where' => "(((role)::text = 'focal_point'::text) AND (ended_at IS NULL))"]
 )]
 // Pas de doublon d'affectation en cours (même acteur, même utilisateur, même rôle).
 #[ORM\UniqueConstraint(
@@ -85,7 +86,7 @@ class ActorAssignment
 
     // Pas de groupe : l'utilisateur est exposé via userId / userFullName / userEmail (cf. getters),
     // et désigné à l'écriture par userEmail.
-    #[ORM\ManyToOne(targetEntity: User::class)]
+    #[ORM\ManyToOne(targetEntity: User::class, inversedBy: 'actorAssignments')]
     #[ORM\JoinColumn(name: 'user_id', referencedColumnName: 'id', nullable: true, onDelete: 'SET NULL')]
     private ?User $user = null;
 

@@ -44,7 +44,7 @@ class SpaceAdmin
     #[Groups([self::GROUP_READ])]
     private Uuid $id;
 
-    #[ORM\ManyToOne]
+    #[ORM\ManyToOne(inversedBy: 'spaceAdmins')]
     #[ORM\JoinColumn(name: 'user_id', referencedColumnName: 'id', nullable: false, onDelete: 'CASCADE')]
     #[Groups([self::GROUP_READ, self::GROUP_WRITE])]
     private ?User $user = null;
