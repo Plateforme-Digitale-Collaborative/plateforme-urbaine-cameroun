@@ -45,3 +45,34 @@ mail:
     booking_cancelled_by_user:
         subject: 'Une réservation a été annulée'
         content: 'L''utilisateur {user_fullname} a annulé sa réservation pour "{space_name}" {date}.'
+    workflow:
+        new_request:
+            subject: 'DiverCity - Nouvelle demande de réservation à examiner : {title}'
+            content: 'Une nouvelle demande de réservation de l''espace "{space_name}" a été soumise par {requester} pour {date}. Merci de vérifier son éligibilité puis de la refuser ou de la transmettre à la Direction avant le {deadline} (48h ouvrées).'
+        forwarded:
+            subject: 'DiverCity - Demande de réservation à valider : {title}'
+            content: 'L''Office Manager a examiné la demande de réservation de l''espace "{space_name}" présentée par {requester} pour {date} et la transmet à la Direction pour validation. Merci d''accepter ou de refuser cette demande avant le {deadline} (24h ouvrées).'
+        refused_by_office:
+            subject: 'DiverCity - Demande refusée (non éligible) : {title}'
+            content: 'La demande de réservation de l''espace "{space_name}" présentée par {requester} pour {date} a été jugée non éligible et refusée. Le visiteur en a été informé. Motif : {reason}'
+        direction_accepted:
+            subject: 'DiverCity - La Direction a accepté la demande : {title}'
+            content: 'La Direction a accepté la demande de réservation de l''espace "{space_name}" présentée par {requester} pour {date}. Merci de notifier la décision au visiteur depuis l''administration.'
+        direction_refused:
+            subject: 'DiverCity - La Direction a refusé la demande : {title}'
+            content: 'La Direction a refusé la demande de réservation de l''espace "{space_name}" présentée par {requester} pour {date}. Motif : {reason}. Merci de notifier la décision au visiteur depuis l''administration.'
+        visitor_notified:
+            subject: 'DiverCity - Décision notifiée au visiteur : {title}'
+            content: 'La décision concernant la demande de réservation de l''espace "{space_name}" présentée par {requester} pour {date} a été notifiée au visiteur. Le traitement de cette demande est terminé.'
+        special_accepted:
+            subject: 'DiverCity - Demande spéciale enregistrée : {title}'
+            content: 'Une demande spéciale de réservation de l''espace "{space_name}" a été saisie pour {requester} pour {date}. Elle a été acceptée directement, sans circuit de validation.'
+        office_reminder:
+            subject: 'DiverCity - Relance : demande de réservation en attente d''examen : {title}'
+            content: 'Rappel : la demande de réservation de l''espace "{space_name}" présentée par {requester} pour {date} n''a pas été examinée dans le délai de 48h ouvrées (échéance dépassée). Merci de la refuser ou de la transmettre à la Direction au plus vite.'
+        direction_reminder:
+            subject: 'DiverCity - Relance : demande de réservation en attente de validation : {title}'
+            content: 'Rappel : la demande de réservation de l''espace "{space_name}" présentée par {requester} pour {date} attend votre décision depuis plus de 24h ouvrées. Merci de l''accepter ou de la refuser au plus vite.'
+        notify_reminder:
+            subject: 'DiverCity - Relance : décision à notifier au visiteur : {title}'
+            content: 'Rappel : la Direction a rendu sa décision sur la demande de réservation de l''espace "{space_name}" présentée par {requester} pour {date}, mais le visiteur n''en a pas encore été informé. Merci de lui notifier la décision depuis l''administration.'

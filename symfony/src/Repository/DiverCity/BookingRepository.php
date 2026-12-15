@@ -290,4 +290,26 @@ class BookingRepository extends ServiceEntityRepository
 
         return round($bookedHours / $availableHours, 4);
     }
+
+    /**
+     * Demandes en cours de validation (en attente ou en cours de traitement)
+     * dont le dernier jour n'est pas passé : candidates aux relances.
+     *
+     * @return Booking[]
+     */
+    public function findInValidationWorkflow(\DateTimeInterface $now): array
+    {
+        return $this->createQueryBuilder('b')
+            ->join('b.status', 's')
+            ->addSelect('s')
+            ->join('b.space', 'sp')
+            ->addSelect('sp')
+            ->where('s.code IN (:codes)')
+            ->andWhere('b.endDate >= :today')
+            ->setParameter('codes', ['EN_ATTENTE', 'EN_COURS_DE_TRAITEMENT'])
+            ->setParameter('today', $now->format('Y-m-d'))
+            ->orderBy('b.submittedAt', 'ASC')
+            ->getQuery()
+            ->getResult();
+    }
 }

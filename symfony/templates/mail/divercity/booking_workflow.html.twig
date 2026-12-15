@@ -1,0 +1,21 @@
+{# booking_workflow.html.twig : alertes internes du workflow de validation #}
+<p>{{ content|raw }}</p>
+
+<table cellpadding="4" cellspacing="0" style="border-collapse: collapse; margin: 16px 0;">
+    <tr><td><strong>Espace</strong></td><td>{{ booking.space.name }}</td></tr>
+    <tr><td><strong>Évènement</strong></td><td>{{ booking.title }}</td></tr>
+    <tr><td><strong>Période</strong></td><td>{{ booking.periodLabel }}</td></tr>
+    <tr><td><strong>Demandeur</strong></td><td>{{ booking.firstName }} {{ booking.lastName }}{% if booking.organization %} ({{ booking.organization }}){% endif %}</td></tr>
+    <tr><td><strong>Participants</strong></td><td>{{ booking.participantCount }}</td></tr>
+    {% if deadline %}
+    <tr><td><strong>À traiter avant le</strong></td><td>{{ deadline|date('d/m/Y à H:i') }}</td></tr>
+    {% endif %}
+</table>
+
+<p>
+    <a href="{{ link }}" target="_blank" style="display: inline-block; padding: 10px 18px; background: #e5332a; color: #ffffff; text-decoration: none; border-radius: 4px;">Ouvrir la réservation</a>
+</p>
+<p style="font-size: 12px; color: #666666;">
+    Si le bouton ne fonctionne pas, copiez ce lien dans votre navigateur :<br>
+    <a href="{{ link }}" target="_blank">{{ link }}</a>
+</p>

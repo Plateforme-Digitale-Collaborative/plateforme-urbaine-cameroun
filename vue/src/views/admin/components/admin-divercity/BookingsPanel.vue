@@ -5,6 +5,7 @@
       :items="bookingsStore.bookings"
       :sortingListItems="[
         { sortingKey: 'EN_ATTENTE', text: $t('divercity.admin.sortPending') },
+        { sortingKey: 'EN_COURS_DE_TRAITEMENT', text: $t('divercity.admin.sortInProgress') },
         { sortingKey: 'ACCEPTEE', text: $t('divercity.admin.sortAccepted') },
         { sortingKey: 'REFUSEE', text: $t('divercity.admin.sortRefused') },
         { sortingKey: 'ANNULEE', text: $t('divercity.admin.sortCancelled') },
@@ -21,12 +22,12 @@
     </AdminTopBar>
     <AdminTable
       :items="filteredItems"
-      :table-keys="['title', 'period', 'timeRange', 'submittedAt', 'status.label']"
+      :table-keys="['title', 'period', 'timeRange', 'submittedAt', 'statusDisplay']"
       :headers="tableHeaders"
       :date-keys="['submittedAt']"
       :column-widths="['26%', '19%', '15%', '20%', '20%']"
-      :chip-keys="['status.label']"
-      :chip-color-fn="(item: any) => getBookingStatusColor((item.status as any)?.code)"
+      :chip-keys="['statusDisplay']"
+      :chip-color-fn="(item: any) => item.statusColor"
       :tooltip-fn="bookingTooltip"
       row-clickable
       selectable
@@ -35,7 +36,7 @@
     <BookingDetailDialog
       :show="showDetail"
       :booking="selectedBooking"
-      @close="showDetail = false"
+      @close="closeDetail"
       @updated="handleUpdated"
     />
   </div>
@@ -54,7 +55,11 @@ import {
 import BookingCalendarFilter from './BookingCalendarFilter.vue'
 import type { Booking } from '@/models/interfaces/divercity/Booking'
 import { useBookingsStore } from '@/stores/divercity/bookingsStore'
-import { computed, ref } from 'vue'
+import { SpacesService } from '@/services/divercity/SpacesService'
+import { addNotification } from '@/services/notifications/NotificationService'
+import { NotificationType } from '@/models/enums/app/NotificationType'
+import { computed, ref, watch } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
 import { i18n } from '@/plugins/i18n'
 import BookingDetailDialog from './BookingDetailDialog.vue'
 import { getBookingStatusColor } from '@/services/divercity/BookingStatusService'
@@ -70,7 +75,7 @@ const selectedBooking = ref<Booking | null>(null)
 const submittedAtSortDirection = ref<'asc' | 'desc'>('asc')
 const eventDateSortDirection = ref<'asc' | 'desc'>('asc')
 
-const STATUS_SORT_KEYS = ['EN_ATTENTE', 'ACCEPTEE', 'REFUSEE', 'ANNULEE']
+const STATUS_SORT_KEYS = ['EN_ATTENTE', 'EN_COURS_DE_TRAITEMENT', 'ACCEPTEE', 'REFUSEE', 'ANNULEE']
 
 const WORK_DAY_MINUTES = 540
 
@@ -128,10 +133,52 @@ function openDetail(item: Booking) {
   showDetail.value = true
 }
 
+function closeDetail() {
+  showDetail.value = false
+  if (route.query.booking) {
+    router.replace({ query: { ...route.query, booking: undefined } })
+  }
+}
+
 async function handleUpdated() {
   await refresh()
-  showDetail.value = false
+  closeDetail()
 }
+
+/**
+ * Lien direct depuis les e-mails du workflow : /admin/reservations?booking={id}
+ * ouvre la fiche de la réservation concernée.
+ */
+const route = useRoute()
+const router = useRouter()
+const openedFromLink = ref<string | null>(null)
+
+async function openFromLink(bookingId: string) {
+  if (openedFromLink.value === bookingId) return
+  openedFromLink.value = bookingId
+  const fromList = bookingsStore.bookings.find((b) => b.id === bookingId)
+  if (fromList) {
+    openDetail(fromList)
+    return
+  }
+  try {
+    openDetail(await SpacesService.getBooking(bookingId))
+  } catch {
+    addNotification(i18n.t('divercity.admin.workflow.notFound'), NotificationType.ERROR)
+  }
+}
+
+watch(
+  [() => route.query.booking, () => bookingsStore.bookings.length],
+  ([bookingId]) => {
+    if (typeof bookingId === 'string' && bookingId) {
+      openFromLink(bookingId)
+    } else {
+      openedFromLink.value = null
+    }
+  },
+  { immediate: true }
+)
 
 function timeToMinutes(time: string): number {
   const [hours, minutes] = time.split(':').map(Number)
@@ -202,10 +249,36 @@ const calendarFilteredBookings = computed(() => {
  * au 25 décembre 2026 ») puis le détail jour par jour avec les horaires.
  */
 function bookingTooltip(item: any, tableKey: string): string | undefined {
+  if (tableKey === 'statusDisplay') {
+    if (!item.workflowStep || !item.workflowDeadline) return undefined
+    const deadline = new Date(item.workflowDeadline).toLocaleString('fr-FR', {
+      dateStyle: 'short',
+      timeStyle: 'short'
+    })
+    return item.workflowOverdue
+      ? `${i18n.t('divercity.admin.workflow.overdue')} · ${deadline}`
+      : i18n.t('divercity.admin.workflow.deadline', { date: deadline })
+  }
   if (tableKey !== 'period' && tableKey !== 'timeRange') return undefined
   const period = formatBookingPeriod(item)
   const title = period.charAt(0).toUpperCase() + period.slice(1)
   return `${title}\n${formatBookingSlotLines(item)}`
+}
+
+/**
+ * Statut affiché dans le tableau : l'étape du circuit de validation pour une
+ * demande en cours (« À examiner », « En attente de la Direction »,
+ * « Décision à notifier »), en rouge si son délai est dépassé.
+ */
+function statusDisplay(b: Booking): string {
+  if (b.workflowStep) return i18n.t(`divercity.admin.workflow.steps.${b.workflowStep}`)
+  return (b.status as { label?: string } | undefined)?.label ?? ''
+}
+
+function statusColor(b: Booking): string {
+  if (b.workflowStep && b.workflowOverdue) return 'main-red'
+  if (b.workflowStep === 'VISITOR_NOTIFICATION') return 'main-blue'
+  return getBookingStatusColor((b.status as { code?: string } | undefined)?.code)
 }
 
 const filteredItems = computed(() =>
@@ -213,7 +286,8 @@ const filteredItems = computed(() =>
     ...b,
     period: formatBookingPeriodShort(b),
     timeRange: formatBookingHoursShort(b),
-    statusColor: getBookingStatusColor((b.status as any)?.code)
+    statusDisplay: statusDisplay(b),
+    statusColor: statusColor(b)
   }))
 )
 </script>

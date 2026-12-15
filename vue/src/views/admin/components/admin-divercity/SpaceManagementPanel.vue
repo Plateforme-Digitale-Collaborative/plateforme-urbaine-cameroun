@@ -24,6 +24,28 @@
 
     <v-divider class="my-6" />
 
+    <h3 class="SpaceManagementPanel__subtitle">{{ $t('divercity.form.workflowEmailsSection') }}</h3>
+    <p class="SpaceManagementPanel__hint">{{ $t('divercity.form.workflowEmailsHint') }}</p>
+
+    <div
+      v-for="field in workflowEmailFields"
+      :key="field.key"
+      class="Form__fieldCtn SpaceManagementPanel__emailField"
+    >
+      <label class="Form__label">{{ $t(`divercity.form.${field.key}`) }}</label>
+      <v-text-field
+        type="email"
+        density="compact"
+        variant="outlined"
+        v-model.trim="form[field.key]"
+        :hint="$t(`divercity.form.${field.key}Hint`)"
+        persistent-hint
+        :error-messages="isValidEmail(form[field.key]) ? [] : [$t('divercity.form.invalidEmail')]"
+      />
+    </div>
+
+    <v-divider class="my-6" />
+
     <div class="Form__fieldCtn">
       <label class="Form__label">{{ $t('divercity.form.photos') }}</label>
       <ImagesLoader @updateFiles="handlePhotosUpdate" :existingImages="existingPhotos" />
@@ -114,8 +136,23 @@ const descriptionError = ref(false)
 const form = ref({
   name: '',
   description: '',
-  maxCapacity: 0
+  maxCapacity: 0,
+  coordinatorEmail: '',
+  officeManagerEmail: '',
+  directionEmail: ''
 })
+
+// Destinataires des alertes du circuit de validation des réservations.
+type WorkflowEmailKey = 'coordinatorEmail' | 'officeManagerEmail' | 'directionEmail'
+const workflowEmailFields: { key: WorkflowEmailKey }[] = [
+  { key: 'coordinatorEmail' },
+  { key: 'officeManagerEmail' },
+  { key: 'directionEmail' }
+]
+
+function isValidEmail(value: string): boolean {
+  return !value || /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value)
+}
 
 const existingPhotos = ref<BaseMediaObject[]>([])
 const photosToUpload = ref<ContentImageFromUserFile[]>([])
@@ -146,6 +183,9 @@ watch(
     form.value.name = newSpace.name
     form.value.description = newSpace.description
     form.value.maxCapacity = newSpace.maxCapacity
+    form.value.coordinatorEmail = newSpace.coordinatorEmail ?? ''
+    form.value.officeManagerEmail = newSpace.officeManagerEmail ?? ''
+    form.value.directionEmail = newSpace.directionEmail ?? ''
     existingPhotos.value = newSpace.photos
 
     reportRows.value = [...(newSpace.highlights ?? [])]
@@ -185,6 +225,10 @@ const isDeleting = ref(false)
 
 async function submitAll() {
   if (!space.value) return
+  if (workflowEmailFields.some((field) => !isValidEmail(form.value[field.key]))) {
+    addNotification(i18n.t('divercity.form.invalidEmail'), NotificationType.ERROR)
+    return
+  }
   isSubmitting.value = true
   try {
     const uploadedPhotos = await Promise.all(
@@ -194,6 +238,9 @@ async function submitAll() {
       name: form.value.name,
       description: form.value.description,
       maxCapacity: form.value.maxCapacity,
+      coordinatorEmail: form.value.coordinatorEmail || null,
+      officeManagerEmail: form.value.officeManagerEmail || null,
+      directionEmail: form.value.directionEmail || null,
       photos: [...existingPhotos.value, ...uploadedPhotos]
     })
     await SpacesService.patchSpace(space.value.id, spacePayload)
@@ -266,6 +313,16 @@ async function removeReportRow(index: number) {
 
   &__subtitle {
     font-size: $font-size-h4;
+  }
+
+  &__emailField {
+    margin-bottom: 0.75rem;
+  }
+
+  &__hint {
+    font-size: $font-size-sm;
+    color: rgb(var(--v-theme-dark-grey));
+    margin: 0.5rem 0 1rem;
   }
 
   &__reportsHeader {

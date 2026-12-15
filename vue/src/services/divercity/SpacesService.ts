@@ -127,17 +127,37 @@ export class SpacesService {
     return data['hydra:member'] as BookingStatus[]
   }
 
-  static async patchBookingDecision(
+  /** Étape 1 : l'Office Manager transmet à la Direction ou refuse (motif obligatoire). */
+  static async patchBookingOfficeReview(
     bookingId: string,
-    status: string,
-    refusalReason?: string
+    action: 'forward' | 'refuse',
+    reason?: string
   ): Promise<Booking> {
     return (
-      await apiClient.patch(`/api/bookings/${bookingId}`, {
-        status,
-        ...(refusalReason ? { refusalReason } : {})
+      await apiClient.patch(`/api/divercity/bookings/${bookingId}/office-review`, {
+        workflowAction: action,
+        ...(reason ? { workflowReason: reason } : {})
       })
     ).data
+  }
+
+  /** Étape 2 : la Direction accepte ou refuse (motif obligatoire). */
+  static async patchBookingDirectionDecision(
+    bookingId: string,
+    action: 'accept' | 'refuse',
+    reason?: string
+  ): Promise<Booking> {
+    return (
+      await apiClient.patch(`/api/divercity/bookings/${bookingId}/direction-decision`, {
+        workflowAction: action,
+        ...(reason ? { workflowReason: reason } : {})
+      })
+    ).data
+  }
+
+  /** Étape 3 : l'Office Manager notifie la décision au visiteur. */
+  static async patchBookingNotifyVisitor(bookingId: string): Promise<Booking> {
+    return (await apiClient.patch(`/api/divercity/bookings/${bookingId}/notify-visitor`, {})).data
   }
 
   static async patchBookingCancellation(

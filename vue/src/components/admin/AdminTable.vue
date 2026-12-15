@@ -61,9 +61,15 @@
           class="AdminTable__item__logo"
         />
         <template v-if="isChipColumn(tableKey)">
-          <v-chip :color="chipColorFn?.(item, tableKey)" size="small">
-            {{ getNestedObjectValue(item, tableKey) }}
-          </v-chip>
+          <!-- Infobulle facultative sur le chip (tooltipFn) -->
+          <v-tooltip :disabled="!tooltipFn?.(item, tableKey)">
+            <template v-slot:activator="{ props }">
+              <v-chip v-bind="props" :color="chipColorFn?.(item, tableKey)" size="small">
+                {{ getNestedObjectValue(item, tableKey) }}
+              </v-chip>
+            </template>
+            <span class="AdminTable__tooltip">{{ tooltipFn?.(item, tableKey) }}</span>
+          </v-tooltip>
         </template>
         <template v-else-if="isDateColumn(tableKey, item)">
           <v-tooltip :text="new Date(getNestedObjectValue(item, tableKey)).toLocaleDateString()">

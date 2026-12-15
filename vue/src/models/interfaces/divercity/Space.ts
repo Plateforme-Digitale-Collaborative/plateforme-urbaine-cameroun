@@ -27,6 +27,10 @@ export interface Space extends SymfonyRelation, Timestampable {
   maxCapacity: number
   contact?: string
   email?: string
+  /** Destinataires des alertes du workflow de validation (gestionnaires uniquement). */
+  coordinatorEmail?: string | null
+  officeManagerEmail?: string | null
+  directionEmail?: string | null
   videoLink?: string
   equipment?: string
   photos: BaseMediaObject[]

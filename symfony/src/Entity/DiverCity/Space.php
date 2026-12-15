@@ -112,6 +112,29 @@ class Space
     #[Groups([self::GROUP_READ, self::GROUP_WRITE])]
     private ?string $videoLink = null;
 
+    /*
+     * Destinataires des alertes du workflow de validation des réservations.
+     * Visibles et modifiables uniquement par les gestionnaires de l'espace
+     * (jamais exposés publiquement).
+     */
+    #[ORM\Column(length: 180, nullable: true)]
+    #[Assert\Email]
+    #[ApiProperty(security: "is_granted('MANAGE_SPACE', object)")]
+    #[Groups([self::GROUP_READ, self::GROUP_WRITE])]
+    private ?string $coordinatorEmail = null;
+
+    #[ORM\Column(length: 180, nullable: true)]
+    #[Assert\Email]
+    #[ApiProperty(security: "is_granted('MANAGE_SPACE', object)")]
+    #[Groups([self::GROUP_READ, self::GROUP_WRITE])]
+    private ?string $officeManagerEmail = null;
+
+    #[ORM\Column(length: 180, nullable: true)]
+    #[Assert\Email]
+    #[ApiProperty(security: "is_granted('MANAGE_SPACE', object)")]
+    #[Groups([self::GROUP_READ, self::GROUP_WRITE])]
+    private ?string $directionEmail = null;
+
     /**
      * Valeurs séparées par ';'.
      */
@@ -263,6 +286,49 @@ class Space
         $this->email = $email;
 
         return $this;
+    }
+
+    public function getCoordinatorEmail(): ?string
+    {
+        return $this->coordinatorEmail;
+    }
+
+    public function setCoordinatorEmail(?string $coordinatorEmail): static
+    {
+        $this->coordinatorEmail = self::normalizeEmail($coordinatorEmail);
+
+        return $this;
+    }
+
+    public function getOfficeManagerEmail(): ?string
+    {
+        return $this->officeManagerEmail;
+    }
+
+    public function setOfficeManagerEmail(?string $officeManagerEmail): static
+    {
+        $this->officeManagerEmail = self::normalizeEmail($officeManagerEmail);
+
+        return $this;
+    }
+
+    public function getDirectionEmail(): ?string
+    {
+        return $this->directionEmail;
+    }
+
+    public function setDirectionEmail(?string $directionEmail): static
+    {
+        $this->directionEmail = self::normalizeEmail($directionEmail);
+
+        return $this;
+    }
+
+    private static function normalizeEmail(?string $email): ?string
+    {
+        $email = null === $email ? null : trim($email);
+
+        return '' === $email ? null : $email;
     }
 
     public function getVideoLink(): ?string
