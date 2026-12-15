@@ -12,6 +12,9 @@
             <v-icon :icon="statusIcon" start size="small" />
             {{ statusLabel }}
           </v-chip>
+          <v-chip v-if="booking.isSimplified" size="small" variant="tonal" color="main-blue">
+            {{ $t('divercity.booking.type.badge') }}
+          </v-chip>
           <span class="BookingDetailDialog__submittedAt">
             {{ $t('divercity.admin.detail.submittedAt', { date: formattedSubmittedAt }) }}
           </span>
@@ -205,7 +208,7 @@ const requesterFields = computed(() => {
     {
       icon: '$briefcaseOutline',
       label: i18n.t('divercity.admin.detail.role'),
-      value: props.booking.role
+      value: props.booking.role || '—'
     }
   ]
   if (props.booking.organization) {
@@ -224,7 +227,7 @@ const requesterFields = computed(() => {
     {
       icon: '$phoneOutline',
       label: i18n.t('divercity.admin.detail.phone'),
-      value: props.booking.phone
+      value: props.booking.phone || '—'
     }
   )
   return fields

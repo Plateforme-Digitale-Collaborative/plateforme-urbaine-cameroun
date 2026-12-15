@@ -26,6 +26,30 @@
       </v-btn>
     </div>
 
+    <!-- Réservation simplifiée : case réservée aux administrateurs de l'espace.
+         Cochée, les champs facultatifs (rôle, contact, ordre du jour,
+         documents ressources) sont masqués. -->
+    <div v-if="!isDone && canChooseSimplified" class="BookingFormView__type">
+      <v-switch
+        :model-value="isSimplified"
+        color="main-blue"
+        inset
+        hide-details
+        density="compact"
+        :label="$t('divercity.booking.type.simplified')"
+        @update:model-value="(value: boolean | null) => setSimplified(!!value)"
+      />
+    </div>
+    <v-alert
+      v-else-if="!isDone && isEditMode && isSimplified"
+      type="info"
+      variant="tonal"
+      density="compact"
+      class="mb-4"
+    >
+      {{ $t('divercity.booking.type.editingSimplified') }}
+    </v-alert>
+
     <v-stepper
       v-if="!isDone"
       v-model="currentStep"
@@ -97,7 +121,7 @@
                   @blur="form.organization.handleChange"
                 />
               </div>
-              <div class="Form__fieldCtn">
+              <div class="Form__fieldCtn" v-if="!isSimplified">
                 <label class="Form__label required">{{
                   $t('divercity.booking.fields.role')
                 }}</label>
@@ -123,7 +147,7 @@
                   @blur="form.email.handleChange"
                 />
               </div>
-              <div class="Form__fieldCtn">
+              <div class="Form__fieldCtn" v-if="!isSimplified">
                 <label class="Form__label required">{{
                   $t('divercity.booking.fields.phone')
                 }}</label>
@@ -156,7 +180,7 @@
                 />
               </div>
               <div class="Form__fieldCtn">
-                <label class="Form__label">{{
+                <label class="Form__label required">{{
                   $t('divercity.booking.fields.eventActivityType')
                 }}</label>
                 <v-select
@@ -207,7 +231,7 @@
               </div>
 
               <!-- Pièces jointes existantes, affichées uniquement en mode édition -->
-              <div class="Form__fieldCtn" v-if="isEditMode && existingAgenda">
+              <div class="Form__fieldCtn" v-if="!isSimplified && isEditMode && existingAgenda">
                 <label class="Form__label">{{
                   $t('divercity.booking.fields.currentAgenda')
                 }}</label>
@@ -220,7 +244,7 @@
                   {{ $t('divercity.admin.detail.agendaFile') }}
                 </a>
               </div>
-              <div class="Form__fieldCtn">
+              <div class="Form__fieldCtn" v-if="!isSimplified">
                 <label class="Form__label" :class="{ required: !isEditMode }">
                   {{
                     isEditMode
@@ -239,7 +263,10 @@
                 />
               </div>
 
-              <div class="Form__fieldCtn" v-if="isEditMode && existingResourceDocuments.length">
+              <div
+                class="Form__fieldCtn"
+                v-if="!isSimplified && isEditMode && existingResourceDocuments.length"
+              >
                 <label class="Form__label">{{
                   $t('divercity.booking.fields.currentResourceDocuments')
                 }}</label>
@@ -256,7 +283,7 @@
                   </a>
                 </div>
               </div>
-              <div class="Form__fieldCtn">
+              <div class="Form__fieldCtn" v-if="!isSimplified">
                 <label class="Form__label" :class="{ required: !isEditMode }">
                   {{
                     isEditMode
@@ -463,6 +490,14 @@ const showCancelConfirm = ref(false)
 const otherSourceValue = ref('')
 const formRoot = ref<HTMLElement | null>(null)
 
+// Réservation simplifiée : proposée uniquement aux administrateurs (ROLE_ADMIN
+// ou administrateur DiverCity), à la création. En modification, le type de la
+// réservation est conservé tel quel.
+const isSimplified = ref(false)
+const canChooseSimplified = computed(
+  () => !isEditMode.value && (userStore.userIsAdmin() || userStore.userIsDiverCitySpaceAdmin())
+)
+
 const { form, handleSubmit, isSubmitting, stepFields, setValues } =
   BookingFormService.getBookingForm(
     {
@@ -471,8 +506,21 @@ const { form, handleSubmit, isSubmitting, stepFields, setValues } =
       email: userStore.currentUser?.email ?? '',
       organization: userStore.currentUser?.organisation ?? ''
     },
-    isEditMode.value
+    isEditMode.value,
+    isSimplified
   )
+
+function setSimplified(value: boolean) {
+  isSimplified.value = value
+  if (value) {
+    // Champs masqués en réservation simplifiée : on les vide pour ne rien
+    // envoyer de saisi avant de cocher la case.
+    form.role.value.value = ''
+    form.phone.value.value = ''
+    form.agenda.value.value = null
+    form.resourceDocument.value.value = null
+  }
+}
 
 const { form: sourceForm, isSubmitting: isSourceSubmitting } =
   BookingFormService.getInformationSourceForm()
@@ -554,13 +602,15 @@ onMounted(async () => {
       return
     }
 
+    isSimplified.value = !!booking.isSimplified
+
     setValues({
       lastName: booking.lastName,
       firstName: booking.firstName,
       organization: booking.organization ?? '',
-      role: booking.role,
+      role: booking.role ?? '',
       email: booking.email,
-      phone: booking.phone,
+      phone: booking.phone ?? '',
       title: booking.title,
       eventActivityType:
         booking.eventActivityType && typeof booking.eventActivityType === 'object'
@@ -625,14 +675,17 @@ const submitBooking = handleSubmit(
       const resourceFilesToUpload: File[] = values.resourceDocument ?? []
       const otherFilesToUpload: File[] = values.otherDocument ?? []
 
+      // L'ordre du jour peut être absent pour une réservation simplifiée.
       const [agendaFile, resourceFiles, otherFiles] = await Promise.all([
-        FileUploader.uploadFile(values.agenda),
+        values.agenda ? FileUploader.uploadFile(values.agenda) : Promise.resolve(null),
         Promise.all(resourceFilesToUpload.map((f: File) => FileUploader.uploadFile(f))),
         Promise.all(otherFilesToUpload.map((f: File) => FileUploader.uploadFile(f)))
       ])
 
       const bookingAttachments: BookingSubmission['bookingAttachments'] = [
-        { fileObject: agendaFile['@id'], type: 'AGENDA' },
+        ...(agendaFile
+          ? [{ fileObject: agendaFile['@id'] as string, type: 'AGENDA' as const }]
+          : []),
         ...resourceFiles.map((f) => ({ fileObject: f['@id'], type: 'RESOURCE_DOCUMENT' as const })),
         ...otherFiles.map((f) => ({ fileObject: f['@id'], type: 'OTHER' as const }))
       ]
@@ -644,13 +697,14 @@ const submitBooking = handleSubmit(
         lastName: values.lastName,
         firstName: values.firstName,
         organization: values.organization,
-        role: values.role,
+        role: values.role || null,
         email: values.email,
-        phone: values.phone,
+        phone: values.phone || null,
         slots: values.slots,
         participantCount: values.participantCount,
         additionalInformation: values.additionalInformation,
-        bookingAttachments
+        bookingAttachments,
+        isSimplified: isSimplified.value
       })
 
       createdBookingId.value = (booking['@id'] as string).split('/').pop() ?? null
@@ -682,9 +736,9 @@ const submitEdit = handleSubmit(
         lastName: values.lastName,
         firstName: values.firstName,
         organization: values.organization,
-        role: values.role,
+        role: values.role || null,
         email: values.email,
-        phone: values.phone,
+        phone: values.phone || null,
         slots: values.slots,
         participantCount: values.participantCount,
         additionalInformation: values.additionalInformation
@@ -819,6 +873,10 @@ const hasParticipantCountExceeded = computed(() => {
     .v-selection-control__wrapper {
       margin-top: 0.15rem;
     }
+  }
+
+  &__type {
+    margin: 1rem 0 0.5rem;
   }
 
   &__topActions {

@@ -47,6 +47,12 @@ class BookingEditProcessor implements ProcessorInterface
             throw new UnprocessableEntityHttpException('Seule une réservation en attente peut être modifiée.');
         }
 
+        // Le type d'évènement / activité est obligatoire (les anciennes réservations
+        // qui n'en ont pas doivent en choisir un lors de leur modification).
+        if (null === $data->getEventActivityType()) {
+            throw new UnprocessableEntityHttpException('Le type d\'évènement / activité est obligatoire.');
+        }
+
         // Si les jours ou horaires ont changé : mêmes règles qu'à la soumission.
         // Une modification qui ne touche pas au créneau (titre, contact...) reste
         // possible même à moins de 48h de l'évènement.

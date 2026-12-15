@@ -183,6 +183,11 @@
       "hints": {
         "resourceDocument": "Ex : TDR, rapport, note conceptuelle, budget prévisionnel..."
       },
+      "type": {
+        "simplified": "Réservation simplifiée",
+        "editingSimplified": "Réservation simplifiée : rôle du demandeur, contact, ordre du jour et documents ressources ne sont pas demandés.",
+        "badge": "Simplifiée"
+      },
       "schedule": {
         "datesTitle": "Choisissez vos dates",
         "datesHint": "Pour une seule journée, la date de fin est la même que la date de début.",

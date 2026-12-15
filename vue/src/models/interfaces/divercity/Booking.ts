@@ -39,9 +39,13 @@ export interface Booking extends SymfonyRelation {
   lastName: string
   firstName: string
   organization?: string
-  role: string
+  /** Facultatif pour une réservation simplifiée. */
+  role?: string | null
   email: string
-  phone: string
+  /** Facultatif pour une réservation simplifiée. */
+  phone?: string | null
+  /** Réservation simplifiée, saisie par un administrateur de l'espace. */
+  isSimplified?: boolean
   /** Premier jour (résumé, calculé côté API). */
   date: string
   /** Dernier jour (résumé, calculé côté API). */
@@ -70,13 +74,15 @@ export interface BookingSubmission {
   lastName: string
   firstName: string
   organization?: string
-  role: string
+  role?: string | null
   email: string
-  phone: string
+  phone?: string | null
   slots: BookingSlot[]
   participantCount: number
   additionalInformation?: string
   bookingAttachments: { fileObject: string; type: 'AGENDA' | 'RESOURCE_DOCUMENT' | 'OTHER' }[]
+  /** Réservé aux administrateurs de l'espace. */
+  isSimplified?: boolean
 }
 
 export interface SpaceAvailability {

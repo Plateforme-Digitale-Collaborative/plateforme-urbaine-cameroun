@@ -75,10 +75,15 @@
           </v-tooltip>
         </template>
         <template v-else>
-          <v-tooltip :text="getNestedObjectValue(item, tableKey)">
+          <v-tooltip>
             <template v-slot:activator="{ props }">
               <span v-bind="props">{{ reduceText(getNestedObjectValue(item, tableKey), 25) }}</span>
             </template>
+            <!-- Texte de l'infobulle : personnalisable par colonne (tooltipFn),
+                 sur plusieurs lignes si besoin. -->
+            <span class="AdminTable__tooltip">{{
+              tooltipFn?.(item, tableKey) ?? getNestedObjectValue(item, tableKey)
+            }}</span>
           </v-tooltip>
         </template>
       </div>
@@ -139,6 +144,8 @@ const props = withDefaults(
     chipKeys?: string[]
     // Calcule la couleur du chip pour une cellule donnée (item + tableKey concerné)
     chipColorFn?: (item: Item, tableKey: string) => string | undefined
+    // Texte de l'infobulle d'une cellule (par défaut : la valeur affichée)
+    tooltipFn?: (item: Item, tableKey: string) => string | undefined
   }>(),
   {
     rowClickable: false,
@@ -340,5 +347,8 @@ const initDraggable = () => {
   height: 2rem;
   object-fit: cover;
   margin-right: 10px;
+}
+.AdminTable__tooltip {
+  white-space: pre-line;
 }
 </style>

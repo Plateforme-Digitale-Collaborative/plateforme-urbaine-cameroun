@@ -4,6 +4,9 @@
       <div class="MyBookingCard__header">
         <h4 class="MyBookingCard__title">{{ booking.title }}</h4>
         <v-chip :color="statusColor" size="small">{{ statusLabel }}</v-chip>
+        <v-chip v-if="booking.isSimplified" size="small" variant="tonal" color="main-blue">
+          {{ $t('divercity.booking.type.badge') }}
+        </v-chip>
       </div>
 
       <p class="MyBookingCard__space">{{ spaceName }}</p>

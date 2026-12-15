@@ -36,6 +36,7 @@ use Symfony\Component\Validator\Context\ExecutionContextInterface;
 #[ORM\HasLifecycleCallbacks]
 #[Assert\Callback('validateRequiredAttachments')]
 #[Assert\Callback('validateSlotDates')]
+#[Assert\Callback('validateRequiredContactFields')]
 #[ApiResource(
     operations: [
         new GetCollection(security: "is_granted('ROLE_ADMIN')"),
@@ -167,8 +168,8 @@ class Booking
     #[Groups([self::GROUP_READ, self::GROUP_WRITE, self::GROUP_PUBLIC, self::GROUP_EDIT])]
     private ?string $organization = null;
 
-    #[ORM\Column(length: 150)]
-    #[Assert\NotBlank]
+    // Obligatoire sauf réservation simplifiée (cf. validateRequiredContactFields).
+    #[ORM\Column(length: 150, nullable: true)]
     #[Groups([self::GROUP_READ, self::GROUP_WRITE, self::GROUP_EDIT])]
     private ?string $role = null;
 
@@ -178,10 +179,19 @@ class Booking
     #[Groups([self::GROUP_READ, self::GROUP_WRITE, self::GROUP_EDIT])]
     private ?string $email = null;
 
-    #[ORM\Column(length: 30)]
-    #[Assert\NotBlank]
+    // Obligatoire sauf réservation simplifiée (cf. validateRequiredContactFields).
+    #[ORM\Column(length: 30, nullable: true)]
     #[Groups([self::GROUP_READ, self::GROUP_WRITE, self::GROUP_EDIT])]
     private ?string $phone = null;
+
+    /**
+     * Réservation simplifiée, saisie par un administrateur de l'espace :
+     * rôle du demandeur, contact, ordre du jour et documents ressources
+     * deviennent facultatifs. Fixée à la création, non modifiable ensuite.
+     */
+    #[ORM\Column(options: ['default' => false])]
+    #[Groups([self::GROUP_READ, self::GROUP_WRITE])]
+    private bool $isSimplified = false;
 
     /*
      * date / endDate / startTime / endTime : résumé dénormalisé des créneaux
@@ -417,7 +427,7 @@ class Booking
         return $this->role;
     }
 
-    public function setRole(string $role): static
+    public function setRole(?string $role): static
     {
         $this->role = $role;
 
@@ -441,9 +451,29 @@ class Booking
         return $this->phone;
     }
 
-    public function setPhone(string $phone): static
+    public function setPhone(?string $phone): static
     {
         $this->phone = $phone;
+
+        return $this;
+    }
+
+    public function isSimplified(): bool
+    {
+        return $this->isSimplified;
+    }
+
+    /**
+     * Accesseur utilisé par le serializer pour exposer « isSimplified ».
+     */
+    public function getIsSimplified(): bool
+    {
+        return $this->isSimplified;
+    }
+
+    public function setIsSimplified(bool $isSimplified): static
+    {
+        $this->isSimplified = $isSimplified;
 
         return $this;
     }
@@ -729,6 +759,24 @@ class Booking
      * fournis avant toute soumission de réservation.
      */
     /**
+     * Rôle du demandeur et contact : obligatoires sauf réservation simplifiée.
+     */
+    public function validateRequiredContactFields(ExecutionContextInterface $context): void
+    {
+        if ($this->isSimplified) {
+            return;
+        }
+
+        foreach (['role' => $this->role, 'phone' => $this->phone] as $path => $value) {
+            if (null === $value || '' === trim($value)) {
+                $context->buildViolation('Cette valeur ne doit pas être vide.')
+                    ->atPath($path)
+                    ->addViolation();
+            }
+        }
+    }
+
+    /**
      * Une même date ne peut apparaître qu'une fois dans une réservation.
      */
     public function validateSlotDates(ExecutionContextInterface $context): void
@@ -752,6 +800,11 @@ class Booking
 
     public function validateRequiredAttachments(ExecutionContextInterface $context): void
     {
+        // Réservation simplifiée : ordre du jour et documents ressources facultatifs.
+        if ($this->isSimplified) {
+            return;
+        }
+
         $hasAgenda = false;
         $hasResourceDocument = false;
 

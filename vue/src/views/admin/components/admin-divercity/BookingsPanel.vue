@@ -27,6 +27,7 @@
       :column-widths="['26%', '19%', '15%', '20%', '20%']"
       :chip-keys="['status.label']"
       :chip-color-fn="(item: any) => getBookingStatusColor((item.status as any)?.code)"
+      :tooltip-fn="bookingTooltip"
       row-clickable
       selectable
       @row-click="openDetail"
@@ -45,7 +46,9 @@ import AdminTable from '@/components/admin/AdminTable.vue'
 import AdminTopBar from '@/components/admin/AdminTopBar.vue'
 import {
   formatBookingHoursShort,
+  formatBookingPeriod,
   formatBookingPeriodShort,
+  formatBookingSlotLines,
   getBookingSlots
 } from '@/services/utils/divercity/bookingPeriod'
 import BookingCalendarFilter from './BookingCalendarFilter.vue'
@@ -193,6 +196,17 @@ const calendarFilteredBookings = computed(() => {
     getBookingSlots(b).some((slot) => slot.date === calendarDateFilter.value)
   )
 })
+
+/**
+ * Infobulle des colonnes Date et Horaire : la période complète (« Du 23 décembre
+ * au 25 décembre 2026 ») puis le détail jour par jour avec les horaires.
+ */
+function bookingTooltip(item: any, tableKey: string): string | undefined {
+  if (tableKey !== 'period' && tableKey !== 'timeRange') return undefined
+  const period = formatBookingPeriod(item)
+  const title = period.charAt(0).toUpperCase() + period.slice(1)
+  return `${title}\n${formatBookingSlotLines(item)}`
+}
 
 const filteredItems = computed(() =>
   calendarFilteredBookings.value.map((b) => ({

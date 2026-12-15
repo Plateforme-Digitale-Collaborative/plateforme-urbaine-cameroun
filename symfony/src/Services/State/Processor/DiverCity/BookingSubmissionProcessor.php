@@ -7,10 +7,12 @@ use ApiPlatform\State\ProcessorInterface;
 use App\Entity\DiverCity\Booking;
 use App\Entity\DiverCity\Notification;
 use App\Repository\DiverCity\StatusRepository;
+use App\Security\Voter\DiverCity\SpaceScopedVoter;
 use App\Services\Service\DiverCity\BookingSlotChecker;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\SecurityBundle\Security;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
+use Symfony\Component\HttpKernel\Exception\AccessDeniedHttpException;
 use Symfony\Component\HttpKernel\Exception\UnprocessableEntityHttpException;
 
 /**
@@ -22,7 +24,9 @@ use Symfony\Component\HttpKernel\Exception\UnprocessableEntityHttpException;
  *   - aucun jour ne doit être déjà occupé par une réservation acceptée
  *   - aucun jour ne doit tomber dans une période bloquée par un admin
  *   - le nombre de participants ne doit pas dépasser la capacité de l'espace
- *   - un ordre du jour et un document ressource sont obligatoires
+ *   - le type d'évènement / activité est obligatoire
+ *   - un ordre du jour et un document ressource sont obligatoires, sauf pour une
+ *     réservation simplifiée (réservée aux administrateurs de l'espace)
  *   - le statut initial est toujours "En attente"
  *   - une notification de soumission est envoyée au demandeur (mail / WhatsApp)
  */
@@ -55,6 +59,17 @@ class BookingSubmissionProcessor implements ProcessorInterface
         $space = $data->getSpace();
         if (null === $space) {
             throw new UnprocessableEntityHttpException('L\'espace à réserver est obligatoire.');
+        }
+
+        // 1 bis. Réservation simplifiée : réservée aux administrateurs de l'espace
+        //        (ROLE_ADMIN ou SpaceAdmin de cet espace).
+        if ($data->isSimplified() && !$this->security->isGranted(SpaceScopedVoter::MANAGE_SPACE, $space)) {
+            throw new AccessDeniedHttpException('Seul un administrateur de l\'espace peut saisir une réservation simplifiée.');
+        }
+
+        // 1 ter. Le type d'évènement / activité est obligatoire, réservation simplifiée ou non.
+        if (null === $data->getEventActivityType()) {
+            throw new UnprocessableEntityHttpException('Le type d\'évènement / activité est obligatoire.');
         }
 
         // 2. Chaque jour demandé doit être dans le futur, avec 48h de délai
