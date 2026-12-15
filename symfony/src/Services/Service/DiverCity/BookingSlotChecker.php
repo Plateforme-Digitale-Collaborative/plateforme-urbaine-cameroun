@@ -10,7 +10,10 @@ use Symfony\Component\HttpKernel\Exception\UnprocessableEntityHttpException;
 /**
  * Règles de gestion sur les créneaux (jours) d'une réservation, partagées
  * entre la soumission, la modification et la décision :
- *   - aucun jour dans le passé, et 48h de délai minimum avant le premier jour
+ *   - aucun jour dans le passé, et 72h ouvrées de délai minimum avant le
+ *     premier jour (les week-ends ne comptent pas, cf. BusinessHours) : ce
+ *     délai couvre l'examen par l'Office Manager (48h) puis la validation
+ *     par la Direction (24h)
  *   - aucun jour en conflit avec une réservation déjà acceptée
  *   - aucun jour dans une période bloquée par un admin.
  *
@@ -19,7 +22,8 @@ use Symfony\Component\HttpKernel\Exception\UnprocessableEntityHttpException;
  */
 class BookingSlotChecker
 {
-    public const MINIMUM_ADVANCE_HOURS = 48;
+    /** Délai minimum avant le premier jour, en heures ouvrées (hors week-end). */
+    public const MINIMUM_ADVANCE_HOURS = 72;
 
     public function __construct(
         private readonly BookingRepository $bookingRepository,
@@ -29,25 +33,42 @@ class BookingSlotChecker
 
     public function assertNotTooSoon(Booking $booking): void
     {
+        $this->assertNotInPast($booking);
+
+        $minimum = self::getEarliestBookableStart();
+
+        foreach ($booking->getSortedSlots() as $slot) {
+            if ($this->slotStart($slot->getDate(), $slot->getStartTime()) < $minimum) {
+                throw new UnprocessableEntityHttpException(sprintf('Les réservations doivent être effectuées au moins %dh ouvrées à l\'avance (week-ends non compris). Le créneau le plus proche disponible est le %s.', self::MINIMUM_ADVANCE_HOURS, $minimum->format('d/m/Y à H:i')));
+            }
+        }
+    }
+
+    /**
+     * Aucun jour dans le passé. Seule règle de délai appliquée aux demandes
+     * spéciales (réservations simplifiées saisies par l'équipe).
+     */
+    public function assertNotInPast(Booking $booking): void
+    {
         $slots = $booking->getSortedSlots();
         if ([] === $slots) {
             throw new UnprocessableEntityHttpException('Veuillez choisir au moins une date.');
         }
 
         $now = new \DateTimeImmutable();
-        $minimum = $now->modify(sprintf('+%d hours', self::MINIMUM_ADVANCE_HOURS));
-
         foreach ($slots as $slot) {
-            $start = $this->slotStart($slot->getDate(), $slot->getStartTime());
-
-            if ($start < $now) {
+            if ($this->slotStart($slot->getDate(), $slot->getStartTime()) < $now) {
                 throw new UnprocessableEntityHttpException(sprintf('Le créneau du %s est déjà passé.', $slot->getDate()->format('d/m/Y')));
             }
-
-            if ($start < $minimum) {
-                throw new UnprocessableEntityHttpException(sprintf('Les réservations doivent être effectuées au moins %dh à l\'avance. Le créneau le plus proche disponible est le %s.', self::MINIMUM_ADVANCE_HOURS, $minimum->format('d/m/Y à H:i')));
-            }
         }
+    }
+
+    /**
+     * Premier instant réservable : maintenant + 72h ouvrées.
+     */
+    public static function getEarliestBookableStart(?\DateTimeInterface $now = null): \DateTimeImmutable
+    {
+        return BusinessHours::add($now ?? new \DateTimeImmutable(), self::MINIMUM_ADVANCE_HOURS);
     }
 
     public function assertNoConflict(Booking $booking, bool $excludeItself = false): void

@@ -10,6 +10,7 @@
           @update:model-value="onDaySelected"
           :min-date="today"
           expanded
+          @did-move="onCalendarMove"
         />
         <div class="SpaceAvailabilityView__legend">
           <span class="SpaceAvailabilityView__legendItem SpaceAvailabilityView__legendItem--free">
@@ -131,8 +132,11 @@ const selectedDate = ref<Date | null>(null)
 const isLoadingDay = ref(false)
 const selectedDaySlots = ref<SpaceAvailability[]>([])
 
-// Cache mensuel
-const monthAvailability = ref<SpaceAvailability[]>([])
+// Mois affiché par le calendrier (1er du mois) et cache des mois déjà chargés :
+// chaque mois n'est demandé qu'une fois à l'API.
+const viewedMonth = ref(new Date(today.getFullYear(), today.getMonth(), 1))
+const availabilityByMonth = ref<Record<string, SpaceAvailability[]>>({})
+const monthAvailability = computed(() => Object.values(availabilityByMonth.value).flat())
 
 const pickedStartTime = ref('')
 const pickedEndTime = ref('')
@@ -145,15 +149,30 @@ onMounted(async () => {
   applicationStore.isLoading = false
 })
 
+function monthKey(reference: Date): string {
+  return toISODate(reference).slice(0, 7)
+}
+
 async function loadMonth(reference: Date) {
   if (!space.value) return
+  const key = monthKey(reference)
+  if (availabilityByMonth.value[key]) return
   const from = new Date(reference.getFullYear(), reference.getMonth(), 1)
   const to = new Date(reference.getFullYear(), reference.getMonth() + 1, 0)
-  monthAvailability.value = await SpacesService.getSpaceAvailability(
+  const slots = await SpacesService.getSpaceAvailability(
     space.value.id,
     toISODate(from),
     toISODate(to)
   )
+  availabilityByMonth.value = { ...availabilityByMonth.value, [key]: slots }
+}
+
+/** Navigation dans le calendrier : charge et colore le mois affiché. */
+function onCalendarMove(pages: { month: number; year: number }[]) {
+  const page = pages?.[0]
+  if (!page) return
+  viewedMonth.value = new Date(page.year, page.month - 1, 1)
+  loadMonth(viewedMonth.value)
 }
 
 function toISODate(date: Date): string {
@@ -203,7 +222,7 @@ function dayStatus(dateKey: string): 'free' | 'partial' | 'full' {
 }
 
 const calendarAttributes = computed(() => {
-  const allMonthDays = getDaysInMonth(today)
+  const allMonthDays = getDaysInMonth(viewedMonth.value)
 
   return allMonthDays.map((dateKey) => {
     const status = dayStatus(dateKey)
@@ -217,7 +236,8 @@ const calendarAttributes = computed(() => {
 
     return {
       key: dateKey,
-      dates: new Date(dateKey),
+      // Date locale (new Date('YYYY-MM-DD') serait interprétée en UTC).
+      dates: new Date(`${dateKey}T00:00:00`),
       highlight: {
         style: {
           backgroundColor: color,

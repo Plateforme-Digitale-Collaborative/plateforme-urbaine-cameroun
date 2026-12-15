@@ -55,7 +55,7 @@ class BookingEditProcessor implements ProcessorInterface
 
         // Si les jours ou horaires ont changé : mêmes règles qu'à la soumission.
         // Une modification qui ne touche pas au créneau (titre, contact...) reste
-        // possible même à moins de 48h de l'évènement.
+        // possible même à moins de 72h ouvrées de l'évènement.
         $data->refreshScheduleSummary();
         $scheduleChanged = $this->bookingSlotRepository->getStoredScheduleSignature($data->getId())
             !== BookingSlotRepository::scheduleSignature($data);

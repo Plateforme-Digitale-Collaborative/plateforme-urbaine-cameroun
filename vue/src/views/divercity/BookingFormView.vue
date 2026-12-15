@@ -354,6 +354,7 @@
                 :model-value="form.slots.value.value ?? []"
                 :exclude-booking-id="editingBookingId"
                 :show-errors="hasTriedScheduleStep"
+                :skip-minimum-advance="isSimplified"
                 @update:model-value="onSlotsChange"
                 @update:has-conflict="(value: boolean) => (hasAvailabilityConflict = value)"
               />

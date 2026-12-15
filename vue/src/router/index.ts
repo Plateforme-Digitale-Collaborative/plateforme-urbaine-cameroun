@@ -292,7 +292,15 @@ const router = createRouter({
         if (!userStore.loginCheck) {
           await userStore.checkAuthenticated()
         }
-        if (!userStore.userIsAdmin() && !userStore.userIsDiverCitySpaceAdmin()) {
+        if (!userStore.userIsLogged && typeof to.name === 'string') {
+          // Lien direct (ex. e-mail du workflow DiverCity) : on propose la
+          // connexion puis on revient sur la page demandée, paramètres compris.
+          useApplicationStore(pinia).isLoading = false
+          next({
+            path: '/',
+            query: { ...to.query, dialog: DialogKey.AUTH_SIGN_IN, redirect: to.name }
+          })
+        } else if (!userStore.userIsAdmin() && !userStore.userIsDiverCitySpaceAdmin()) {
           next({ path: '/' })
         } else {
           next()

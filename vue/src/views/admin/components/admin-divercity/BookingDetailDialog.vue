@@ -20,6 +20,8 @@
           </span>
         </div>
 
+        <BookingWorkflowTimeline :booking="booking" />
+
         <section class="BookingDetailDialog__section">
           <h3 class="BookingDetailDialog__sectionTitle">
             <v-icon icon="$accountOutline" size="small" />
@@ -116,6 +118,20 @@
         </template>
 
         <v-alert
+          v-if="booking.workflowStep === 'VISITOR_NOTIFICATION'"
+          :type="booking.directionDecision === 'ACCEPTEE' ? 'success' : 'error'"
+          variant="tonal"
+          density="comfortable"
+          :title="
+            booking.directionDecision === 'ACCEPTEE'
+              ? $t('divercity.admin.workflow.directionDecisionAccepted')
+              : $t('divercity.admin.workflow.directionDecisionRefused')
+          "
+          :text="booking.directionRefusalReason ?? undefined"
+          class="BookingDetailDialog__alert"
+        />
+
+        <v-alert
           v-if="booking.refusalReason"
           type="error"
           variant="tonal"
@@ -147,6 +163,7 @@ import Modal from '@/components/global/Modal.vue'
 import type { Booking, BookingAttachment } from '@/models/interfaces/divercity/Booking'
 import type { FileObject } from '@/models/interfaces/object/FileObject'
 import BookingDecisionActions from './BookingDecisionActions.vue'
+import BookingWorkflowTimeline from './BookingWorkflowTimeline.vue'
 import { i18n } from '@/plugins/i18n'
 import { localizeDate } from '@/services/utils/UtilsService'
 import { computed } from 'vue'
@@ -171,6 +188,8 @@ const statusColor = computed(() => {
     case 'REFUSEE':
     case 'ANNULEE':
       return 'main-red'
+    case 'EN_COURS_DE_TRAITEMENT':
+      return 'main-blue'
     default:
       return 'main-yellow'
   }

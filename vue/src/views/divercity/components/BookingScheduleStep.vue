@@ -7,6 +7,13 @@
         {{ $t('divercity.booking.schedule.datesTitle') }}
       </h3>
       <p class="BookingScheduleStep__hint">{{ $t('divercity.booking.schedule.datesHint') }}</p>
+      <p v-if="!skipMinimumAdvance" class="BookingScheduleStep__hint">
+        {{
+          $t('divercity.booking.schedule.minimumAdvanceHint', {
+            hours: MINIMUM_ADVANCE_BUSINESS_HOURS
+          })
+        }}
+      </p>
 
       <div class="BookingScheduleStep__dates">
         <div class="Form__fieldCtn">
@@ -16,6 +23,7 @@
           <BookingCalendarFilter
             :space-id="spaceId"
             :model-value="startDate"
+            :min-date="skipMinimumAdvance ? null : earliestBookableDate"
             :range-start="startDate"
             :range-end="endDate"
             :placeholder="$t('divercity.booking.schedule.pickDate')"
@@ -252,6 +260,10 @@
 </template>
 
 <script setup lang="ts">
+import {
+  getEarliestBookableDate,
+  MINIMUM_ADVANCE_BUSINESS_HOURS
+} from '@/services/utils/divercity/businessHours'
 import { computed, ref, watch } from 'vue'
 import { i18n } from '@/plugins/i18n'
 import type { BookingSlot, SpaceAvailability } from '@/models/interfaces/divercity/Booking'
@@ -277,7 +289,12 @@ const props = defineProps<{
   excludeBookingId?: string | null
   /** Affiche les erreurs de saisie (après une tentative de validation). */
   showErrors?: boolean
+  /** Demande spéciale (réservation simplifiée) : pas de délai minimum de 72h ouvrées. */
+  skipMinimumAdvance?: boolean
 }>()
+
+// Premier jour sélectionnable : aujourd'hui + 72h ouvrées (week-ends exclus).
+const earliestBookableDate = getEarliestBookableDate()
 
 const emit = defineEmits<{
   'update:modelValue': [slots: BookingSlot[]]

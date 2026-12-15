@@ -2,6 +2,7 @@
 
 namespace App\Entity\DiverCity;
 
+use ApiPlatform\Metadata\ApiProperty;
 use ApiPlatform\Metadata\ApiResource;
 use ApiPlatform\Metadata\Get;
 use ApiPlatform\Metadata\GetCollection;
@@ -11,12 +12,13 @@ use App\Entity\Resource;
 use App\Entity\User\User;
 use App\Repository\DiverCity\BookingRepository;
 use App\Security\Voter\DiverCity\SpaceScopedVoter;
+use App\Services\Service\DiverCity\BusinessHours;
 use App\Services\State\Processor\DiverCity\BookingCancellationProcessor;
-use App\Services\State\Processor\DiverCity\BookingDecisionProcessor;
 use App\Services\State\Processor\DiverCity\BookingEditProcessor;
 use App\Services\State\Processor\DiverCity\BookingInformationSourceProcessor;
 use App\Services\State\Processor\DiverCity\BookingResourcesProcessor;
 use App\Services\State\Processor\DiverCity\BookingSubmissionProcessor;
+use App\Services\State\Processor\DiverCity\BookingWorkflowProcessor;
 use App\Services\State\Provider\DiverCity\ManagedBookingsProvider;
 use App\Services\State\Provider\DiverCity\MyBookingsProvider;
 use App\Services\State\Provider\DiverCity\PublicBookingsProvider;
@@ -66,10 +68,30 @@ use Symfony\Component\Validator\Context\ExecutionContextInterface;
             security: 'object.getUser() == user',
             processor: BookingInformationSourceProcessor::class
         ),
+        // Workflow de validation (cf. BookingWorkflowProcessor) :
+        // 1. l'Office Manager (ou la Coordo) refuse ou transmet à la Direction
         new Patch(
+            uriTemplate: '/divercity/bookings/{id}/office-review',
+            name: self::OPERATION_OFFICE_REVIEW,
             security: "is_granted('".SpaceScopedVoter::MANAGE_SPACE."', object)",
-            denormalizationContext: ['groups' => [self::GROUP_ADMIN]],
-            processor: BookingDecisionProcessor::class
+            denormalizationContext: ['groups' => [self::GROUP_WORKFLOW]],
+            processor: BookingWorkflowProcessor::class
+        ),
+        // 2. la Direction accepte ou refuse
+        new Patch(
+            uriTemplate: '/divercity/bookings/{id}/direction-decision',
+            name: self::OPERATION_DIRECTION_DECISION,
+            security: "is_granted('".SpaceScopedVoter::MANAGE_SPACE."', object)",
+            denormalizationContext: ['groups' => [self::GROUP_WORKFLOW]],
+            processor: BookingWorkflowProcessor::class
+        ),
+        // 3. l'Office Manager (ou la Coordo) notifie la décision au visiteur
+        new Patch(
+            uriTemplate: '/divercity/bookings/{id}/notify-visitor',
+            name: self::OPERATION_NOTIFY_VISITOR,
+            security: "is_granted('".SpaceScopedVoter::MANAGE_SPACE."', object)",
+            denormalizationContext: ['groups' => [self::GROUP_WORKFLOW]],
+            processor: BookingWorkflowProcessor::class
         ),
         new Patch(
             uriTemplate: '/divercity/bookings/{id}/cancel',
@@ -103,6 +125,30 @@ class Booking
     public const GROUP_CANCEL = 'divercity_booking:cancel';
     public const GROUP_EDIT = 'divercity_booking:edit';
     public const GROUP_RESOURCES = 'divercity_booking:resources';
+    public const GROUP_WORKFLOW = 'divercity_booking:workflow';
+
+    public const OPERATION_OFFICE_REVIEW = 'divercity_booking_office_review';
+    public const OPERATION_DIRECTION_DECISION = 'divercity_booking_direction_decision';
+    public const OPERATION_NOTIFY_VISITOR = 'divercity_booking_notify_visitor';
+
+    /** Actions possibles à l'étape « examen par l'Office Manager ». */
+    public const ACTION_FORWARD = 'forward';
+    public const ACTION_REFUSE = 'refuse';
+    /** Actions possibles à l'étape « décision de la Direction ». */
+    public const ACTION_ACCEPT = 'accept';
+
+    /** Étapes du workflow, exposées aux gestionnaires (workflowStep). */
+    public const STEP_OFFICE_REVIEW = 'OFFICE_REVIEW';
+    public const STEP_DIRECTION_DECISION = 'DIRECTION_DECISION';
+    public const STEP_VISITOR_NOTIFICATION = 'VISITOR_NOTIFICATION';
+
+    /** Délais du workflow, en heures ouvrées (hors week-end). */
+    public const OFFICE_REVIEW_HOURS = 48;
+    public const DIRECTION_DECISION_HOURS = 24;
+    public const VISITOR_NOTIFICATION_HOURS = 24;
+
+    /** Sécurité des propriétés réservées aux gestionnaires de l'espace. */
+    private const MANAGER_ONLY = "is_granted('MANAGE_SPACE', object)";
 
     /** Nombre maximum de jours couverts par une même réservation. */
     public const MAX_SLOTS = 31;
@@ -253,6 +299,60 @@ class Booking
     #[ORM\Column(type: 'datetime', nullable: true)]
     #[Groups([self::GROUP_READ, self::GROUP_ADMIN])]
     private ?\DateTimeInterface $processedAt = null;
+
+    /*
+     * Suivi du workflow de validation. Ces informations ne sont visibles que
+     * des gestionnaires : le visiteur ne voit la décision de la Direction
+     * qu'une fois qu'elle lui a été notifiée (statut final + motif).
+     */
+    #[ORM\Column(type: 'datetime', nullable: true)]
+    #[ApiProperty(security: self::MANAGER_ONLY)]
+    #[Groups([self::GROUP_READ])]
+    private ?\DateTimeInterface $forwardedAt = null;
+
+    #[ORM\ManyToOne]
+    #[ORM\JoinColumn(name: 'forwarded_by_id', referencedColumnName: 'id', onDelete: 'SET NULL')]
+    private ?User $forwardedBy = null;
+
+    /** ACCEPTEE ou REFUSEE, en attente de notification au visiteur. */
+    #[ORM\Column(length: 20, nullable: true)]
+    #[ApiProperty(security: self::MANAGER_ONLY)]
+    #[Groups([self::GROUP_READ])]
+    private ?string $directionDecision = null;
+
+    #[ORM\Column(type: 'datetime', nullable: true)]
+    #[ApiProperty(security: self::MANAGER_ONLY)]
+    #[Groups([self::GROUP_READ])]
+    private ?\DateTimeInterface $directionDecidedAt = null;
+
+    #[ORM\ManyToOne]
+    #[ORM\JoinColumn(name: 'direction_decided_by_id', referencedColumnName: 'id', onDelete: 'SET NULL')]
+    private ?User $directionDecidedBy = null;
+
+    #[ORM\Column(type: 'text', nullable: true)]
+    #[ApiProperty(security: self::MANAGER_ONLY)]
+    #[Groups([self::GROUP_READ])]
+    private ?string $directionRefusalReason = null;
+
+    /** Dernières relances envoyées (au plus une par jour et par étape). */
+    #[ORM\Column(type: 'datetime', nullable: true)]
+    private ?\DateTimeInterface $officeReminderSentAt = null;
+
+    #[ORM\Column(type: 'datetime', nullable: true)]
+    private ?\DateTimeInterface $directionReminderSentAt = null;
+
+    #[ORM\Column(type: 'datetime', nullable: true)]
+    private ?\DateTimeInterface $notifyReminderSentAt = null;
+
+    /** Action demandée sur une étape du workflow (non persistée). */
+    #[ApiProperty(readable: false)]
+    #[Groups([self::GROUP_WORKFLOW])]
+    private ?string $workflowAction = null;
+
+    /** Motif de refus saisi avec l'action (non persisté tel quel). */
+    #[ApiProperty(readable: false)]
+    #[Groups([self::GROUP_WORKFLOW])]
+    private ?string $workflowReason = null;
 
     /**
      * @var Collection<int, BookingAttachment>
@@ -713,6 +813,180 @@ class Booking
         $this->processedAt = $processedAt;
 
         return $this;
+    }
+
+    public function getForwardedAt(): ?\DateTimeInterface
+    {
+        return $this->forwardedAt;
+    }
+
+    public function getForwardedBy(): ?User
+    {
+        return $this->forwardedBy;
+    }
+
+    public function markForwarded(User $by, \DateTimeInterface $at): static
+    {
+        $this->forwardedBy = $by;
+        $this->forwardedAt = $at;
+
+        return $this;
+    }
+
+    public function getDirectionDecision(): ?string
+    {
+        return $this->directionDecision;
+    }
+
+    public function getDirectionDecidedAt(): ?\DateTimeInterface
+    {
+        return $this->directionDecidedAt;
+    }
+
+    public function getDirectionDecidedBy(): ?User
+    {
+        return $this->directionDecidedBy;
+    }
+
+    public function getDirectionRefusalReason(): ?string
+    {
+        return $this->directionRefusalReason;
+    }
+
+    public function setDirectionDecision(string $decision, ?string $refusalReason, User $by, \DateTimeInterface $at): static
+    {
+        $this->directionDecision = $decision;
+        $this->directionRefusalReason = $refusalReason;
+        $this->directionDecidedBy = $by;
+        $this->directionDecidedAt = $at;
+
+        return $this;
+    }
+
+    public function getOfficeReminderSentAt(): ?\DateTimeInterface
+    {
+        return $this->officeReminderSentAt;
+    }
+
+    public function setOfficeReminderSentAt(?\DateTimeInterface $at): static
+    {
+        $this->officeReminderSentAt = $at;
+
+        return $this;
+    }
+
+    public function getDirectionReminderSentAt(): ?\DateTimeInterface
+    {
+        return $this->directionReminderSentAt;
+    }
+
+    public function setDirectionReminderSentAt(?\DateTimeInterface $at): static
+    {
+        $this->directionReminderSentAt = $at;
+
+        return $this;
+    }
+
+    public function getNotifyReminderSentAt(): ?\DateTimeInterface
+    {
+        return $this->notifyReminderSentAt;
+    }
+
+    public function setNotifyReminderSentAt(?\DateTimeInterface $at): static
+    {
+        $this->notifyReminderSentAt = $at;
+
+        return $this;
+    }
+
+    public function getWorkflowAction(): ?string
+    {
+        return $this->workflowAction;
+    }
+
+    public function setWorkflowAction(?string $workflowAction): static
+    {
+        $this->workflowAction = $workflowAction;
+
+        return $this;
+    }
+
+    public function getWorkflowReason(): ?string
+    {
+        return $this->workflowReason;
+    }
+
+    public function setWorkflowReason(?string $workflowReason): static
+    {
+        $this->workflowReason = $workflowReason;
+
+        return $this;
+    }
+
+    /**
+     * Étape en cours du workflow, ou null si la réservation est clôturée
+     * (acceptée, refusée ou annulée et notifiée).
+     */
+    #[ApiProperty(security: self::MANAGER_ONLY)]
+    #[Groups([self::GROUP_READ])]
+    public function getWorkflowStep(): ?string
+    {
+        return match ($this->status?->getCode()) {
+            'EN_ATTENTE' => self::STEP_OFFICE_REVIEW,
+            'EN_COURS_DE_TRAITEMENT' => null === $this->directionDecision
+                ? self::STEP_DIRECTION_DECISION
+                : self::STEP_VISITOR_NOTIFICATION,
+            default => null,
+        };
+    }
+
+    /**
+     * Début du délai de l'étape en cours (soumission, transmission ou décision).
+     */
+    public function getWorkflowStepStartedAt(): ?\DateTimeInterface
+    {
+        return match ($this->getWorkflowStep()) {
+            self::STEP_OFFICE_REVIEW => $this->submittedAt,
+            self::STEP_DIRECTION_DECISION => $this->forwardedAt,
+            self::STEP_VISITOR_NOTIFICATION => $this->directionDecidedAt,
+            default => null,
+        };
+    }
+
+    /**
+     * Échéance de l'étape en cours (heures ouvrées, hors week-end).
+     */
+    public function getWorkflowDeadline(): ?\DateTimeImmutable
+    {
+        $startedAt = $this->getWorkflowStepStartedAt();
+        if (null === $startedAt) {
+            return null;
+        }
+
+        $hours = match ($this->getWorkflowStep()) {
+            self::STEP_OFFICE_REVIEW => self::OFFICE_REVIEW_HOURS,
+            self::STEP_DIRECTION_DECISION => self::DIRECTION_DECISION_HOURS,
+            default => self::VISITOR_NOTIFICATION_HOURS,
+        };
+
+        return BusinessHours::add($startedAt, $hours);
+    }
+
+    #[ApiProperty(security: self::MANAGER_ONLY)]
+    #[Groups([self::GROUP_READ])]
+    #[SerializedName('workflowDeadline')]
+    public function getWorkflowDeadlineFormat(): ?string
+    {
+        return $this->getWorkflowDeadline()?->format(\DateTimeInterface::ATOM);
+    }
+
+    #[ApiProperty(security: self::MANAGER_ONLY)]
+    #[Groups([self::GROUP_READ])]
+    public function isWorkflowOverdue(): bool
+    {
+        $deadline = $this->getWorkflowDeadline();
+
+        return null !== $deadline && $deadline < new \DateTimeImmutable();
     }
 
     /**

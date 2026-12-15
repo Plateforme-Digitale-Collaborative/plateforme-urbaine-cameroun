@@ -64,7 +64,19 @@ export interface Booking extends SymfonyRelation {
   resources?: (string | { '@id': string; name?: string })[]
   submittedAt?: string
   processedAt?: string | null
+  /* Workflow de validation : champs exposés aux seuls gestionnaires de l'espace. */
+  workflowStep?: BookingWorkflowStep | null
+  /** Échéance de l'étape en cours (ISO 8601, heures ouvrées hors week-end). */
+  workflowDeadline?: string | null
+  workflowOverdue?: boolean
+  forwardedAt?: string | null
+  directionDecision?: 'ACCEPTEE' | 'REFUSEE' | null
+  directionDecidedAt?: string | null
+  directionRefusalReason?: string | null
 }
+
+/** Étapes du workflow : examen OM → décision Direction → notification du visiteur. */
+export type BookingWorkflowStep = 'OFFICE_REVIEW' | 'DIRECTION_DECISION' | 'VISITOR_NOTIFICATION'
 
 // Payload envoyé au POST — mêmes champs, attachments déjà résolus en IRI
 export interface BookingSubmission {
