@@ -4,6 +4,7 @@ namespace App\Repository\DiverCity;
 
 use ApiPlatform\Doctrine\Orm\Paginator as ApiPlatformPaginator;
 use App\Entity\DiverCity\Booking;
+use App\Entity\DiverCity\BookingSlot;
 use App\Entity\DiverCity\Space;
 use App\Entity\Resource;
 use App\Entity\User\User;
@@ -23,8 +24,8 @@ class BookingRepository extends ServiceEntityRepository
     }
 
     /**
-     * Vérifie si un créneau est déjà occupé par une réservation validée sur
-     * cet espace (utilisé avant validation d'une nouvelle demande).
+     * Vérifie si un créneau (une date + des horaires) est déjà occupé par
+     * l'un des jours d'une réservation acceptée sur cet espace.
      */
     public function hasConflictingBooking(
         Space $space,
@@ -35,13 +36,14 @@ class BookingRepository extends ServiceEntityRepository
     ): bool {
         $qb = $this->createQueryBuilder('b')
             ->innerJoin('b.status', 's')
+            ->innerJoin('b.slots', 'sl')
             ->andWhere('b.space = :space')
-            ->andWhere('b.date = :date')
+            ->andWhere('sl.date = :date')
             ->andWhere('s.code = :acceptedCode')
-            ->andWhere('b.startTime < :endTime')
-            ->andWhere('b.endTime > :startTime')
+            ->andWhere('sl.startTime < :endTime')
+            ->andWhere('sl.endTime > :startTime')
             ->setParameter('space', $space)
-            ->setParameter('date', $date)
+            ->setParameter('date', $date, 'date')
             ->setParameter('acceptedCode', 'ACCEPTEE')
             ->setParameter('startTime', $startTime)
             ->setParameter('endTime', $endTime);
@@ -54,31 +56,7 @@ class BookingRepository extends ServiceEntityRepository
     }
 
     /**
-     * Renvoie toutes les réservations acceptées sur un espace, dans une
-     * plage de dates donnée (utilisé pour l'endpoint de disponibilités).
-     *
-     * @return Booking[]
-     */
-    public function findAcceptedBetween(Space $space, \DateTimeInterface $dateFrom, \DateTimeInterface $dateTo): array
-    {
-        return $this->createQueryBuilder('b')
-            ->innerJoin('b.status', 's')
-            ->andWhere('b.space = :space')
-            ->andWhere('b.date >= :dateFrom')
-            ->andWhere('b.date <= :dateTo')
-            ->andWhere('s.code = :acceptedCode')
-            ->setParameter('space', $space)
-            ->setParameter('dateFrom', $dateFrom)
-            ->setParameter('dateTo', $dateTo)
-            ->setParameter('acceptedCode', 'ACCEPTEE')
-            ->orderBy('b.date', 'ASC')
-            ->addOrderBy('b.startTime', 'ASC')
-            ->getQuery()
-            ->getResult();
-    }
-
-    /**
-     * Renvoie les réservations acceptées à venir (date >= aujourd'hui),
+     * Renvoie les réservations acceptées à venir ou en cours (dernier jour >= aujourd'hui),
      * triées par date croissante, pour affichage public.
      *
      * @return Booking[]
@@ -88,7 +66,7 @@ class BookingRepository extends ServiceEntityRepository
         return $this->createQueryBuilder('b')
             ->innerJoin('b.status', 's')
             ->andWhere('s.code = :acceptedCode')
-            ->andWhere('b.date >= :today')
+            ->andWhere('b.endDate >= :today')
             ->setParameter('acceptedCode', 'ACCEPTEE')
             ->setParameter('today', new \DateTime('today'))
             ->orderBy('b.date', 'ASC')
@@ -278,24 +256,14 @@ class BookingRepository extends ServiceEntityRepository
 
     public function occupancyRateForSpace(Space $space, \DateTimeInterface $from, \DateTimeInterface $to, BlockedPeriodRepository $blockedPeriodRepository): float
     {
-        $bookings = $this->createQueryBuilder('b')
-            ->innerJoin('b.status', 's')
-            ->andWhere('b.space = :space')
-            ->andWhere('b.date >= :from')
-            ->andWhere('b.date <= :to')
-            ->andWhere('s.code = :code')
-            ->setParameter('space', $space)
-            ->setParameter('from', $from)
-            ->setParameter('to', $to)
-            ->setParameter('code', 'ACCEPTEE')
-            ->getQuery()
-            ->getResult();
+        // Heures réservées = somme des créneaux (jours) acceptés dans la période,
+        // une réservation sur plusieurs jours compte pour chacun de ses jours.
+        $slots = $this->getEntityManager()->getRepository(BookingSlot::class)
+            ->findAcceptedBetween($space, $from, $to);
 
         $bookedHours = 0.0;
-        foreach ($bookings as $booking) {
-            $start = (int) $booking->getStartTime()->format('H') + ((int) $booking->getStartTime()->format('i') / 60);
-            $end = (int) $booking->getEndTime()->format('H') + ((int) $booking->getEndTime()->format('i') / 60);
-            $bookedHours += max(0, $end - $start);
+        foreach ($slots as $slot) {
+            $bookedHours += $slot->getDurationHours();
         }
 
         $adjustments = $blockedPeriodRepository->getAvailabilityAdjustmentPerDay($space, $from, $to);

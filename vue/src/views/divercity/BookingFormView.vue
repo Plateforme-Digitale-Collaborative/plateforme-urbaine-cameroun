@@ -318,85 +318,24 @@
             </div>
           </v-stepper-window-item>
 
-          <!-- Étape 3 : Créneau souhaité -->
+          <!-- Étape 3 : Créneau souhaité (une ou plusieurs dates) -->
           <v-stepper-window-item :value="3">
             <div class="Form Form--booking">
-              <div class="Form__fieldCtn BookingFormView__dateField">
-                <label class="Form__label required">{{
-                  $t('divercity.booking.fields.date')
-                }}</label>
-                <BookingCalendarFilter
-                  :space-id="space.id"
-                  v-model="form.date.value.value"
-                  @update:model-value="form.date.handleChange(form.date.value.value)"
-                />
-                <span v-if="form.date.errorMessage.value" class="text-error text-caption">
-                  {{ form.date.errorMessage.value }}
-                </span>
-              </div>
-
-              <!-- <div class="BookingFormView__availability" v-if="form.date.value.value">
-                <v-progress-circular v-if="isCheckingAvailability" indeterminate size="20" color="main-blue" />
-                <template v-else-if="dayAvailability.length">
-                  <p class="BookingFormView__availabilityTitle">
-                    {{ $t('divercity.booking.availability.title') }}
-                  </p>
-                  <ul>
-                    <li v-for="slot in dayAvailability" :key="slot.id">
-                      {{ slot.startTime }} - {{ slot.endTime }}
-                      <span v-if="slot.type === 'blocked_period'">
-                        ({{ $t('divercity.booking.availability.blocked') }})
-                      </span>
-                    </li>
-                  </ul>
-                </template>
-                <p v-else class="text-success">{{ $t('divercity.booking.availability.free') }}</p>
-              </div> -->
-
-              <div class="Form__fieldCtn">
-                <label class="Form__label required">{{
-                  $t('divercity.booking.fields.startTime')
-                }}</label>
-                <v-select
-                  density="compact"
-                  variant="outlined"
-                  :items="timeOptions"
-                  v-model="form.startTime.value.value"
-                  :error-messages="form.startTime.errorMessage.value"
-                  @blur="form.startTime.handleChange(form.startTime.value.value)"
-                />
-              </div>
-              <div class="Form__fieldCtn">
-                <label class="Form__label">{{ $t('divercity.booking.fields.endTime') }}</label>
-                <v-select
-                  density="compact"
-                  variant="outlined"
-                  :items="timeOptions"
-                  v-model="form.endTime.value.value"
-                  :error-messages="form.endTime.errorMessage.value"
-                  @blur="form.endTime.handleChange(form.endTime.value.value)"
-                />
-              </div>
-
-              <v-alert
-                v-if="hasAvailabilityConflict"
-                type="warning"
-                variant="tonal"
-                density="compact"
+              <BookingScheduleStep
+                v-if="space"
+                :space-id="space.id"
+                :model-value="form.slots.value.value ?? []"
+                :exclude-booking-id="editingBookingId"
+                :show-errors="hasTriedScheduleStep"
+                @update:model-value="onSlotsChange"
+                @update:has-conflict="(value: boolean) => (hasAvailabilityConflict = value)"
+              />
+              <span
+                v-if="hasTriedScheduleStep && form.slots.errorMessage.value"
+                class="text-error text-caption"
               >
-                {{ $t('divercity.booking.availability.conflict') }}
-              </v-alert>
-
-              <div class="Form__fieldCtn">
-                <label class="Form__label">{{ $t('divercity.booking.fields.duration') }}</label>
-                <v-text-field
-                  density="compact"
-                  variant="outlined"
-                  :model-value="duration"
-                  readonly
-                  disabled
-                />
-              </div>
+                {{ form.slots.errorMessage.value }}
+              </span>
             </div>
           </v-stepper-window-item>
         </v-stepper-window>
@@ -414,7 +353,7 @@
           color="main-red"
           :loading="isSubmitting"
           :disabled="hasAvailabilityConflict || hasParticipantCountExceeded"
-          @click="isEditMode ? submitEdit() : submitBooking()"
+          @click="onFinishClick"
         >
           {{ isEditMode ? $t('divercity.form.save') : $t('divercity.form.finish') }}
         </v-btn>
@@ -482,6 +421,7 @@
 import PageTitle from '@/components/text-elements/PageTitle.vue'
 import type {
   Booking,
+  BookingSlot,
   BookingSubmission,
   EventActivityType,
   InformationSource,
@@ -497,11 +437,9 @@ import { useApplicationStore } from '@/stores/applicationStore'
 import { useSpacesStore } from '@/stores/divercity/spacesStore'
 import { useUserStore } from '@/stores/userStore'
 import { useRoute, useRouter } from 'vue-router'
-import type { SpaceAvailability } from '@/models/interfaces/divercity/Booking'
-import { computed, onMounted, ref, watch } from 'vue'
-import { getHalfHourTimeOptions } from '@/services/utils/divercity/timeSlots'
-import { nextTick } from 'vue'
-import BookingCalendarFilter from './BookingCalendarFilter.vue'
+import { computed, nextTick, onMounted, ref } from 'vue'
+import { getBookingSlots } from '@/services/utils/divercity/bookingPeriod'
+import BookingScheduleStep from './components/BookingScheduleStep.vue'
 
 const applicationStore = useApplicationStore()
 const spacesStore = useSpacesStore()
@@ -513,8 +451,6 @@ const space = computed(() => spacesStore.mainSpace)
 const currentStep = ref(1)
 const isDone = ref(false)
 const createdBookingId = ref<string | null>(null)
-
-const timeOptions = getHalfHourTimeOptions()
 
 // Mode édition : présence de ?edit={id} dans l'URL.
 const editingBookingId = computed(() => (route.query.edit as string | undefined) ?? null)
@@ -632,28 +568,40 @@ onMounted(async () => {
           : booking.eventActivityType,
       additionalInformation: booking.additionalInformation ?? '',
       participantCount: booking.participantCount,
-      date: booking.date,
-      startTime: booking.startTime,
-      endTime: booking.endTime
+      slots: getBookingSlots(booking)
     })
   } else if (spacesStore.preselectedSlot) {
-    form.date.value.value = spacesStore.preselectedSlot.date
-    form.startTime.value.value = spacesStore.preselectedSlot.startTime
-    form.endTime.value.value = spacesStore.preselectedSlot.endTime
+    // Créneau choisi depuis la page de disponibilités : réservation d'un jour,
+    // que le demandeur peut ensuite étendre à plusieurs jours.
+    form.slots.value.value = [{ ...spacesStore.preselectedSlot }]
     spacesStore.preselectedSlot = null
   }
 
   applicationStore.isLoading = false
 })
 
-const duration = computed(() => {
-  if (!form.startTime.value.value || !form.endTime.value.value) return ''
-  const [sh, sm] = (form.startTime.value.value as string).split(':').map(Number)
-  const [eh, em] = (form.endTime.value.value as string).split(':').map(Number)
-  const minutes = eh * 60 + em - (sh * 60 + sm)
-  if (minutes <= 0) return ''
-  return `${Math.floor(minutes / 60)}h${String(minutes % 60).padStart(2, '0')}`
-})
+// Étape 3 : les erreurs de saisie ne s'affichent qu'après une première
+// tentative de validation, pour ne pas agresser l'utilisateur pendant la saisie.
+const hasTriedScheduleStep = ref(false)
+const hasAvailabilityConflict = ref(false)
+
+function onSlotsChange(slots: BookingSlot[]) {
+  form.slots.value.value = slots
+  if (hasTriedScheduleStep.value) {
+    form.slots.validate()
+  }
+}
+
+async function onFinishClick() {
+  hasTriedScheduleStep.value = true
+  const { valid } = await form.slots.validate()
+  if (!valid) return
+  if (isEditMode.value) {
+    submitEdit()
+  } else {
+    submitBooking()
+  }
+}
 
 async function goNext() {
   const fieldsToValidate = stepFields[currentStep.value]
@@ -699,9 +647,7 @@ const submitBooking = handleSubmit(
         role: values.role,
         email: values.email,
         phone: values.phone,
-        date: values.date,
-        startTime: values.startTime,
-        endTime: values.endTime,
+        slots: values.slots,
         participantCount: values.participantCount,
         additionalInformation: values.additionalInformation,
         bookingAttachments
@@ -739,9 +685,7 @@ const submitEdit = handleSubmit(
         role: values.role,
         email: values.email,
         phone: values.phone,
-        date: values.date,
-        startTime: values.startTime,
-        endTime: values.endTime,
+        slots: values.slots,
         participantCount: values.participantCount,
         additionalInformation: values.additionalInformation
       }
@@ -843,57 +787,6 @@ async function submitInformationSource() {
     router.push({ name: 'divercitySpace' })
   }
 }
-
-const dayAvailability = ref<SpaceAvailability[]>([])
-const isCheckingAvailability = ref(false)
-
-watch(
-  () => form.date.value.value,
-  async (newDate) => {
-    if (!newDate || !space.value) {
-      dayAvailability.value = []
-      return
-    }
-    isCheckingAvailability.value = true
-    try {
-      dayAvailability.value = await SpacesService.getSpaceAvailability(
-        space.value.id,
-        newDate as string,
-        newDate as string
-      )
-    } catch {
-      dayAvailability.value = []
-    } finally {
-      isCheckingAvailability.value = false
-    }
-  }
-)
-
-const conflictingSlot = computed(() => {
-  const start = form.startTime.value.value as string
-  const end = form.endTime.value.value as string
-  if (!start || !end) return null
-
-  return (
-    dayAvailability.value.find((slot) => {
-      // L'id d'un créneau de type "booking" est préfixé "booking-{uuid}" côté
-      // SpaceAvailabilityProvider. En édition, on exclut ainsi la réservation
-      // en cours de modification pour qu'elle ne se signale pas en conflit
-      // avec elle-même.
-      if (
-        isEditMode.value &&
-        editingBookingId.value &&
-        slot.type === 'booking' &&
-        slot.id === `booking-${editingBookingId.value}`
-      ) {
-        return false
-      }
-      return start < slot.endTime && slot.startTime < end
-    }) ?? null
-  )
-})
-
-const hasAvailabilityConflict = computed(() => conflictingSlot.value !== null)
 
 const hasParticipantCountExceeded = computed(() => {
   const count = form.participantCount.value.value as number

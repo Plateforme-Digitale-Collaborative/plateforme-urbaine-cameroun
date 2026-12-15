@@ -20,6 +20,13 @@ export interface BookingAttachment extends SymfonyRelation {
   type: 'AGENDA' | 'RESOURCE_DOCUMENT' | 'OTHER'
 }
 
+/** Un jour d'une réservation : date (YYYY-MM-DD) et horaires (HH:mm). */
+export interface BookingSlot {
+  date: string
+  startTime: string
+  endTime: string
+}
+
 export interface Booking extends SymfonyRelation {
   id: string
   space: Space | string
@@ -35,9 +42,16 @@ export interface Booking extends SymfonyRelation {
   role: string
   email: string
   phone: string
+  /** Premier jour (résumé, calculé côté API). */
   date: string
+  /** Dernier jour (résumé, calculé côté API). */
+  endDate?: string
+  /** Horaires du premier jour (résumé). */
   startTime: string
   endTime: string
+  /** Un créneau par jour réservé, triés par date. */
+  slots?: BookingSlot[]
+  sameScheduleEveryDay?: boolean
   participantCount: number
   additionalInformation?: string
   refusalReason?: string | null
@@ -59,9 +73,7 @@ export interface BookingSubmission {
   role: string
   email: string
   phone: string
-  date: string
-  startTime: string
-  endTime: string
+  slots: BookingSlot[]
   participantCount: number
   additionalInformation?: string
   bookingAttachments: { fileObject: string; type: 'AGENDA' | 'RESOURCE_DOCUMENT' | 'OTHER' }[]
@@ -95,8 +107,11 @@ export interface PublicBooking extends SymfonyRelation {
   id: string
   title: string
   date: string
+  endDate?: string
   startTime: string
   endTime: string
+  slots?: BookingSlot[]
+  sameScheduleEveryDay?: boolean
   participantCount?: number
   organization?: string
   eventActivityType?: {

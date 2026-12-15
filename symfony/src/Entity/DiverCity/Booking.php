@@ -33,7 +33,9 @@ use Symfony\Component\Validator\Context\ExecutionContextInterface;
 
 #[ORM\Entity(repositoryClass: BookingRepository::class)]
 #[ORM\Table(name: 'booking', schema: 'divercity')]
+#[ORM\HasLifecycleCallbacks]
 #[Assert\Callback('validateRequiredAttachments')]
+#[Assert\Callback('validateSlotDates')]
 #[ApiResource(
     operations: [
         new GetCollection(security: "is_granted('ROLE_ADMIN')"),
@@ -100,6 +102,9 @@ class Booking
     public const GROUP_CANCEL = 'divercity_booking:cancel';
     public const GROUP_EDIT = 'divercity_booking:edit';
     public const GROUP_RESOURCES = 'divercity_booking:resources';
+
+    /** Nombre maximum de jours couverts par une même réservation. */
+    public const MAX_SLOTS = 31;
 
     #[ORM\Id]
     #[ORM\Column(type: 'uuid', unique: true)]
@@ -178,20 +183,40 @@ class Booking
     #[Groups([self::GROUP_READ, self::GROUP_WRITE, self::GROUP_EDIT])]
     private ?string $phone = null;
 
+    /*
+     * date / endDate / startTime / endTime : résumé dénormalisé des créneaux
+     * (premier jour, dernier jour, horaires du premier jour), recalculé à
+     * chaque modification de `slots`. Conservés en colonnes pour les tris,
+     * filtres et KPI ; la source de vérité est la collection `slots`.
+     */
     #[ORM\Column(type: 'date')]
-    #[Assert\NotNull]
-    #[Groups([self::GROUP_WRITE, self::GROUP_EDIT])]
     private ?\DateTimeInterface $date = null;
 
+    #[ORM\Column(type: 'date')]
+    private ?\DateTimeInterface $endDate = null;
+
     #[ORM\Column(type: 'time')]
-    #[Assert\NotNull]
-    #[Groups([self::GROUP_WRITE, self::GROUP_EDIT])]
     private ?\DateTimeInterface $startTime = null;
 
     #[ORM\Column(type: 'time')]
-    #[Assert\NotNull]
-    #[Groups([self::GROUP_WRITE, self::GROUP_EDIT])]
     private ?\DateTimeInterface $endTime = null;
+
+    /**
+     * Un créneau par jour réservé, triés par date.
+     *
+     * @var Collection<int, BookingSlot>
+     */
+    #[ORM\OneToMany(targetEntity: BookingSlot::class, mappedBy: 'booking', cascade: ['persist', 'remove'], orphanRemoval: true)]
+    #[ORM\OrderBy(['date' => 'ASC'])]
+    #[Assert\Count(
+        min: 1,
+        max: self::MAX_SLOTS,
+        minMessage: 'Veuillez choisir au moins une date.',
+        maxMessage: 'Une réservation ne peut pas dépasser {{ limit }} jours.',
+    )]
+    #[Assert\Valid]
+    #[Groups([self::GROUP_READ, self::GROUP_WRITE, self::GROUP_PUBLIC, self::GROUP_EDIT])]
+    private Collection $slots;
 
     #[ORM\Column]
     #[Assert\Positive]
@@ -247,6 +272,7 @@ class Booking
         $this->bookingAttachments = new ArrayCollection();
         $this->resources = new ArrayCollection();
         $this->notifications = new ArrayCollection();
+        $this->slots = new ArrayCollection();
     }
 
     public function getId(): ?Uuid
@@ -434,11 +460,126 @@ class Booking
         return $this->date?->format('Y-m-d');
     }
 
+    /**
+     * Fixe la date du premier jour (résumé). Préférer addSlot() : le résumé
+     * est recalculé à partir des créneaux.
+     */
     public function setDate(\DateTimeInterface $date): static
     {
         $this->date = $date;
 
         return $this;
+    }
+
+    public function getEndDate(): ?\DateTimeInterface
+    {
+        return $this->endDate;
+    }
+
+    #[Groups([self::GROUP_READ, self::GROUP_PUBLIC])]
+    #[SerializedName('endDate')]
+    public function getEndDateFormat(): ?string
+    {
+        return $this->endDate?->format('Y-m-d');
+    }
+
+    /**
+     * Vrai si tous les jours ont les mêmes horaires.
+     */
+    #[Groups([self::GROUP_READ, self::GROUP_PUBLIC])]
+    public function isSameScheduleEveryDay(): bool
+    {
+        $schedules = [];
+        foreach ($this->slots as $slot) {
+            $schedules[$slot->getStartTime()?->format('H:i').'-'.$slot->getEndTime()?->format('H:i')] = true;
+        }
+
+        return count($schedules) <= 1;
+    }
+
+    /**
+     * @return Collection<int, BookingSlot>
+     */
+    public function getSlots(): Collection
+    {
+        return $this->slots;
+    }
+
+    /**
+     * Créneaux triés par date (la collection peut ne pas l'être avant flush).
+     *
+     * @return BookingSlot[]
+     */
+    public function getSortedSlots(): array
+    {
+        $slots = $this->slots->toArray();
+        usort($slots, static fn (BookingSlot $a, BookingSlot $b): int => $a->getDate() <=> $b->getDate());
+
+        return $slots;
+    }
+
+    public function addSlot(BookingSlot $slot): static
+    {
+        if (!$this->slots->contains($slot)) {
+            $this->slots->add($slot);
+            $slot->setBooking($this);
+        }
+
+        $this->refreshScheduleSummary();
+
+        return $this;
+    }
+
+    public function removeSlot(BookingSlot $slot): static
+    {
+        if ($this->slots->removeElement($slot) && $slot->getBooking() === $this) {
+            $slot->setBooking(null);
+        }
+
+        $this->refreshScheduleSummary();
+
+        return $this;
+    }
+
+    /**
+     * Recalcule date / endDate / startTime / endTime à partir des créneaux.
+     */
+    #[ORM\PrePersist]
+    public function refreshScheduleSummary(): void
+    {
+        $slots = array_values(array_filter(
+            $this->getSortedSlots(),
+            static fn (BookingSlot $slot): bool => null !== $slot->getDate()
+        ));
+
+        if ([] === $slots) {
+            return;
+        }
+
+        $first = $slots[0];
+        $last = $slots[count($slots) - 1];
+
+        $this->date = $first->getDate();
+        $this->endDate = $last->getDate();
+
+        if (null !== $first->getStartTime()) {
+            $this->startTime = $first->getStartTime();
+        }
+        if (null !== $first->getEndTime()) {
+            $this->endTime = $first->getEndTime();
+        }
+    }
+
+    /**
+     * Libellé de la période pour les notifications et mails :
+     * « le 12/01/2027 » ou « du 12/01/2027 au 14/01/2027 ».
+     */
+    public function getPeriodLabel(): string
+    {
+        $start = $this->date?->format('d/m/Y') ?? '';
+        $end = $this->endDate?->format('d/m/Y') ?? $start;
+
+        return $start === $end ? 'le '.$start : sprintf('du %s au %s', $start, $end);
     }
 
     public function getStartTime(): ?\DateTimeInterface
@@ -587,6 +728,28 @@ class Booking
      * Vérifie qu'au moins un ordre du jour et un document ressource ont été
      * fournis avant toute soumission de réservation.
      */
+    /**
+     * Une même date ne peut apparaître qu'une fois dans une réservation.
+     */
+    public function validateSlotDates(ExecutionContextInterface $context): void
+    {
+        $seen = [];
+        foreach ($this->slots as $slot) {
+            $key = $slot->getDate()?->format('Y-m-d');
+            if (null === $key) {
+                continue;
+            }
+            if (isset($seen[$key])) {
+                $context->buildViolation(sprintf('La date du %s est présente plusieurs fois.', $slot->getDate()->format('d/m/Y')))
+                    ->atPath('slots')
+                    ->addViolation();
+
+                return;
+            }
+            $seen[$key] = true;
+        }
+    }
+
     public function validateRequiredAttachments(ExecutionContextInterface $context): void
     {
         $hasAgenda = false;

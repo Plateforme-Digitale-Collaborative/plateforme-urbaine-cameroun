@@ -21,10 +21,10 @@
     </AdminTopBar>
     <AdminTable
       :items="filteredItems"
-      :table-keys="['title', 'date', 'timeRange', 'submittedAt', 'status.label']"
+      :table-keys="['title', 'period', 'timeRange', 'submittedAt', 'status.label']"
       :headers="tableHeaders"
-      :date-keys="['date', 'submittedAt']"
-      :column-widths="['28%', '15%', '17%', '20%', '20%']"
+      :date-keys="['submittedAt']"
+      :column-widths="['26%', '19%', '15%', '20%', '20%']"
       :chip-keys="['status.label']"
       :chip-color-fn="(item: any) => getBookingStatusColor((item.status as any)?.code)"
       row-clickable
@@ -43,6 +43,11 @@
 <script setup lang="ts">
 import AdminTable from '@/components/admin/AdminTable.vue'
 import AdminTopBar from '@/components/admin/AdminTopBar.vue'
+import {
+  formatBookingHoursShort,
+  formatBookingPeriodShort,
+  getBookingSlots
+} from '@/services/utils/divercity/bookingPeriod'
 import BookingCalendarFilter from './BookingCalendarFilter.vue'
 import type { Booking } from '@/models/interfaces/divercity/Booking'
 import { useBookingsStore } from '@/stores/divercity/bookingsStore'
@@ -133,10 +138,13 @@ function timeToMinutes(time: string): number {
 const occupancyByDate = computed(() => {
   const totalsByDate: Record<string, number> = {}
 
+  // Une réservation sur plusieurs jours occupe chacun de ses jours.
   for (const booking of bookingsStore.bookings) {
-    if (!booking.date || !booking.startTime || !booking.endTime) continue
-    const duration = timeToMinutes(booking.endTime) - timeToMinutes(booking.startTime)
-    totalsByDate[booking.date] = (totalsByDate[booking.date] || 0) + Math.max(duration, 0)
+    for (const slot of getBookingSlots(booking)) {
+      if (!slot.startTime || !slot.endTime) continue
+      const duration = timeToMinutes(slot.endTime) - timeToMinutes(slot.startTime)
+      totalsByDate[slot.date] = (totalsByDate[slot.date] || 0) + Math.max(duration, 0)
+    }
   }
 
   const result: Record<string, 'partial' | 'full'> = {}
@@ -180,13 +188,17 @@ const searchFilteredBookings = computed(() => {
 
 const calendarFilteredBookings = computed(() => {
   if (!calendarDateFilter.value) return searchFilteredBookings.value
-  return searchFilteredBookings.value.filter((b) => b.date === calendarDateFilter.value)
+  // Une réservation correspond si l'un de ses jours est la date filtrée.
+  return searchFilteredBookings.value.filter((b) =>
+    getBookingSlots(b).some((slot) => slot.date === calendarDateFilter.value)
+  )
 })
 
 const filteredItems = computed(() =>
   calendarFilteredBookings.value.map((b) => ({
     ...b,
-    timeRange: `${b.startTime} - ${b.endTime}`,
+    period: formatBookingPeriodShort(b),
+    timeRange: formatBookingHoursShort(b),
     statusColor: getBookingStatusColor((b.status as any)?.code)
   }))
 )

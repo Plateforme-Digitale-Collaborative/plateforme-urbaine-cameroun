@@ -13,9 +13,7 @@
         {{ eventType.shortLabel || eventType.label }}
       </span>
 
-      <p class="MyBookingCard__slot">
-        {{ formattedDate }} · {{ booking.startTime }} - {{ booking.endTime }}
-      </p>
+      <p class="MyBookingCard__slot">{{ formattedDate }} · {{ formattedHours }}</p>
     </div>
 
     <!-- Unique bouton avec l'icône de l'œil -->
@@ -33,7 +31,7 @@
 
 <script setup lang="ts">
 import type { Booking } from '@/models/interfaces/divercity/Booking'
-import { localizeDate } from '@/services/utils/UtilsService'
+import { formatBookingHours, formatBookingPeriod } from '@/services/utils/divercity/bookingPeriod'
 import { mdiEye } from '@mdi/js'
 import { computed } from 'vue'
 import { getBookingStatusColor } from '@/services/divercity/BookingStatusService'
@@ -66,7 +64,8 @@ const eventTypeStyle = computed(() => {
   }
 })
 
-const formattedDate = computed(() => (props.booking.date ? localizeDate(props.booking.date) : ''))
+const formattedDate = computed(() => formatBookingPeriod(props.booking))
+const formattedHours = computed(() => formatBookingHours(props.booking))
 </script>
 
 <style lang="scss" scoped>

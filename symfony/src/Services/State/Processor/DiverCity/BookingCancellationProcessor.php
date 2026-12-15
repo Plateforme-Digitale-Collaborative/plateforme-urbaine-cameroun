@@ -81,9 +81,9 @@ class BookingCancellationProcessor implements ProcessorInterface
             $notification->setType(Notification::TYPE_CANCELLATION);
             $notification->setSentAt(new \DateTime());
             $notification->setContent(sprintf(
-                'Votre réservation pour "%s" le %s a été annulée.%s',
+                'Votre réservation pour "%s" %s a été annulée.%s',
                 $booking->getSpace()->getName(),
-                $booking->getDate()->format('d/m/Y'),
+                $booking->getPeriodLabel(),
                 $booking->getCancellationReason() ? ' Motif : '.$booking->getCancellationReason() : '',
             ));
             $this->entityManager->persist($notification);

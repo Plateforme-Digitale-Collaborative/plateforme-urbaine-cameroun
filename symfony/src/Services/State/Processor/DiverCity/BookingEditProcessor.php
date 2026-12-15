@@ -6,6 +6,8 @@ use ApiPlatform\Metadata\Operation;
 use ApiPlatform\State\ProcessorInterface;
 use App\Entity\DiverCity\Booking;
 use App\Repository\DiverCity\BookingRepository;
+use App\Repository\DiverCity\BookingSlotRepository;
+use App\Services\Service\DiverCity\BookingSlotChecker;
 use Symfony\Bundle\SecurityBundle\Security;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Component\HttpKernel\Exception\UnprocessableEntityHttpException;
@@ -25,6 +27,8 @@ class BookingEditProcessor implements ProcessorInterface
         private ProcessorInterface $persistProcessor,
         private Security $security,
         private BookingRepository $bookingRepository,
+        private BookingSlotChecker $slotChecker,
+        private BookingSlotRepository $bookingSlotRepository,
     ) {
     }
 
@@ -43,7 +47,19 @@ class BookingEditProcessor implements ProcessorInterface
             throw new UnprocessableEntityHttpException('Seule une réservation en attente peut être modifiée.');
         }
 
-        /* @var Booking $booking */
+        // Si les jours ou horaires ont changé : mêmes règles qu'à la soumission.
+        // Une modification qui ne touche pas au créneau (titre, contact...) reste
+        // possible même à moins de 48h de l'évènement.
+        $data->refreshScheduleSummary();
+        $scheduleChanged = $this->bookingSlotRepository->getStoredScheduleSignature($data->getId())
+            !== BookingSlotRepository::scheduleSignature($data);
+
+        if ($scheduleChanged) {
+            $this->slotChecker->assertNotTooSoon($data);
+            $this->slotChecker->assertNoConflict($data, excludeItself: true);
+            $this->slotChecker->assertNotBlocked($data);
+        }
+
         return $this->persistProcessor->process($data, $operation, $uriVariables, $context);
     }
 }
