@@ -16,9 +16,9 @@
 </template>
 
 <script setup lang="ts">
-import { useApplicationStore } from '@/stores/applicationStore';
-import { computed } from 'vue';
-import { useRouter } from 'vue-router';
+import { useApplicationStore } from '@/stores/applicationStore'
+import { computed } from 'vue'
+import { useRouter } from 'vue-router'
 
 interface Props {
   closeOutside?: boolean

@@ -14,20 +14,20 @@ export class CommonZodSchema {
       name: z.string()
     }) satisfies ZodType<SymfonyRelation>
 
-    const ResourceRelationSchema = z.object({
-      '@id': z.string().optional(),
-      fileObject: z.union([
-        z.string(), // @id simple
-        z.object({ '@id': z.string() }) // Objet FileObject
-      ])
-    }).transform((data) => {
-      // Normaliser pour correspondre à l'attente du backend
-      return {
-        fileObject: typeof data.fileObject === 'string' 
-          ? data.fileObject 
-          : data.fileObject['@id']
-      }
-    })
+    const ResourceRelationSchema = z
+      .object({
+        '@id': z.string().optional(),
+        fileObject: z.union([
+          z.string(), // @id simple
+          z.object({ '@id': z.string() }) // Objet FileObject
+        ])
+      })
+      .transform((data) => {
+        // Normaliser pour correspondre à l'attente du backend
+        return {
+          fileObject: typeof data.fileObject === 'string' ? data.fileObject : data.fileObject['@id']
+        }
+      })
 
     const Admin1BoundarySchema = z.object({
       id: number(),

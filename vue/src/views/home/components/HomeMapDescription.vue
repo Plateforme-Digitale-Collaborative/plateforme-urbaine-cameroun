@@ -33,8 +33,8 @@
 </template>
 
 <script setup lang="ts">
-import CheckPoint from '@/components/global/CheckPoint.vue';
-import PageTitle from '@/components/text-elements/PageTitle.vue';
+import CheckPoint from '@/components/global/CheckPoint.vue'
+import PageTitle from '@/components/text-elements/PageTitle.vue'
 
 const bullets = ['overview', 'simpleMaps', 'geodata', 'thematics', 'way']
 </script>

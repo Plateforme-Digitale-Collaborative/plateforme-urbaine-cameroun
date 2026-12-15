@@ -13,9 +13,9 @@
 </template>
 
 <script setup lang="ts">
-import { useApplicationStore } from '@/stores/applicationStore';
-import { useUserStore } from '@/stores/userStore';
-import { computed } from 'vue';
+import { useApplicationStore } from '@/stores/applicationStore'
+import { useUserStore } from '@/stores/userStore'
+import { computed } from 'vue'
 const props = defineProps<{
   id: string
 }>()

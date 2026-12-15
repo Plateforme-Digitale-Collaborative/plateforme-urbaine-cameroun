@@ -116,9 +116,6 @@ function removeMainLayer(item: AtlasLayerLegendItem | AppLayerLegendItem) {
       case ItemType.PROJECT:
         mapStore.projectLayer!.isShown = false
         break
-      case ItemType.RESOURCE:
-        mapStore.resourceLayer!.isShown = false
-        break
     }
   }
 }

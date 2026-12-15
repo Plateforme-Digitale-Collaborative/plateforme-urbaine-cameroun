@@ -19,8 +19,8 @@
 </template>
 
 <script setup lang="ts">
-import Dialog from '@/components/global/Dialog.vue';
-import { DialogKey } from '@/models/enums/app/DialogKey';
+import Dialog from '@/components/global/Dialog.vue'
+import { DialogKey } from '@/models/enums/app/DialogKey'
 </script>
 
 <style lang="scss">

@@ -23,7 +23,8 @@ export interface ProjectResourceAttachment {
 }
 
 export interface Project
-  extends Timestampable,
+  extends
+    Timestampable,
     Validateable,
     Blameable,
     Localizable,

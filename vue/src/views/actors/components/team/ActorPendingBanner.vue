@@ -13,7 +13,11 @@
           size="small"
           color="main-red"
           variant="flat"
-          :to="{ name: 'actorManagement', params: { slug: actor.slug }, query: { tab: 'validations' } }"
+          :to="{
+            name: 'actorManagement',
+            params: { slug: actor.slug },
+            query: { tab: 'validations' }
+          }"
         >
           {{ $t('actorTeam.banner.review') }}
         </v-btn>
@@ -33,7 +37,11 @@
           size="small"
           variant="text"
           color="main-blue"
-          :to="{ name: 'actorManagement', params: { slug: actor.slug }, query: { tab: 'validations' } }"
+          :to="{
+            name: 'actorManagement',
+            params: { slug: actor.slug },
+            query: { tab: 'validations' }
+          }"
         >
           {{ $t('actorTeam.banner.myRequests') }}
         </v-btn>

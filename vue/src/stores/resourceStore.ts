@@ -59,7 +59,10 @@ export const useResourceStore = defineStore(StoresList.RESOURCES, () => {
       type === FormType.CREATE
         ? await ResourceService.post(resource)
         : await ResourceService.patch(resource)
-    if (type === FormType.CREATE && (useUserStore().userIsAdmin() || submittedResource.isValidated)) {
+    if (
+      type === FormType.CREATE &&
+      (useUserStore().userIsAdmin() || submittedResource.isValidated)
+    ) {
       resources.value.push(submittedResource)
     } else if (type === FormType.EDIT || type === FormType.VALIDATE) {
       updateResource(submittedResource)

@@ -35,9 +35,7 @@
 
     <v-list class="mt-2">
       <v-list-item
-        v-if="
-          userStore.userHasRole(UserRoles.EDITOR_PROJECTS) || userStore.userIsAdmin()
-        "
+        v-if="userStore.userHasRole(UserRoles.EDITOR_PROJECTS) || userStore.userIsAdmin()"
         @click="openProjectForm"
       >
         <template v-slot:prepend>
@@ -55,9 +53,7 @@
         <v-list-item-title>{{ $t('header.addActor') }}</v-list-item-title>
       </v-list-item>
       <v-list-item
-        v-if="
-          userStore.userHasRole(UserRoles.EDITOR_RESSOURCES) || userStore.userIsAdmin()
-        "
+        v-if="userStore.userHasRole(UserRoles.EDITOR_RESSOURCES) || userStore.userIsAdmin()"
         @click="openResourceForm"
       >
         <template v-slot:prepend>

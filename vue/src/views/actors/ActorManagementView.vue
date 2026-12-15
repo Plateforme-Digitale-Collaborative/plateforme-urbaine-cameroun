@@ -11,7 +11,11 @@
         >
           {{ $t('actorTeam.backToActor') }}
         </v-btn>
-        <v-chip v-if="role" :color="role === ActorAssignmentRole.FOCAL_POINT ? 'main-red' : 'main-blue'" variant="flat">
+        <v-chip
+          v-if="role"
+          :color="role === ActorAssignmentRole.FOCAL_POINT ? 'main-red' : 'main-blue'"
+          variant="flat"
+        >
           {{ $t('actorTeam.role.' + role) }}
         </v-chip>
       </div>
@@ -75,9 +79,8 @@ const canValidate = computed(() => !!actor.value && userStore.userCanValidateFor
 const canAccess = computed(() => userStore.userIsAdmin() || role.value !== null)
 const pendingCount = computed(
   () =>
-    teamStore.allPendingRequests.filter(
-      (request) => idFromIri(request.actor) === actor.value?.id
-    ).length
+    teamStore.allPendingRequests.filter((request) => idFromIri(request.actor) === actor.value?.id)
+      .length
 )
 
 onMounted(async () => {

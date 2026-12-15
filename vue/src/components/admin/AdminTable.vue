@@ -6,8 +6,15 @@
       :style="{ gridTemplateColumns: gridTemplateColumns }"
     >
       <div v-if="selectable" class="AdminTable__item"></div>
-      <div v-if="!!$slots.adminTableItemFirst" class="AdminTable__item AdminTable__item--first"></div>
-      <div class="AdminTable__item AdminTable__item--header" v-for="(header, index) in headers" :key="index">
+      <div
+        v-if="!!$slots.adminTableItemFirst"
+        class="AdminTable__item AdminTable__item--first"
+      ></div>
+      <div
+        class="AdminTable__item AdminTable__item--header"
+        v-for="(header, index) in headers"
+        :key="index"
+      >
         {{ header }}
       </div>
       <div v-if="!!$slots.editContentCell" class="AdminTable__item AdminTable__item--last"></div>
@@ -32,12 +39,18 @@
         @click.stop="toggleSelect(item)"
       >
         <v-icon
-          :icon="selectedItemId === item.id ? '$checkboxMarkedCircle' : '$checkboxBlankCircleOutline'"
+          :icon="
+            selectedItemId === item.id ? '$checkboxMarkedCircle' : '$checkboxBlankCircleOutline'
+          "
           size="20"
           :color="selectedItemId === item.id ? 'main-blue' : undefined"
         />
       </div>
-      <div v-if="!!$slots.adminTableItemFirst" class="AdminTable__item AdminTable__item--first" @click.stop>
+      <div
+        v-if="!!$slots.adminTableItemFirst"
+        class="AdminTable__item AdminTable__item--first"
+        @click.stop
+      >
         <slot name="adminTableItemFirst" :item="item"></slot>
       </div>
       <div class="AdminTable__item" v-for="(tableKey, index) in tableKeys" :key="index">
@@ -69,7 +82,11 @@
           </v-tooltip>
         </template>
       </div>
-      <div v-if="!!$slots.editContentCell" class="AdminTable__item AdminTable__item--last" @click.stop>
+      <div
+        v-if="!!$slots.editContentCell"
+        class="AdminTable__item AdminTable__item--last"
+        @click.stop
+      >
         <slot name="editContentCell" :item="item"></slot>
       </div>
     </div>
@@ -93,7 +110,16 @@ import { useDraggable } from 'vue-draggable-plus'
 import type { Booking } from '@/models/interfaces/divercity/Booking'
 import type { HighlightedResource } from '@/models/interfaces/divercity/HighlightedResource'
 
-type Item = Actor | User | Project | Resource | HighlightedItem | QgisMap | AppComment | Booking | HighlightedResource
+type Item =
+  | Actor
+  | User
+  | Project
+  | Resource
+  | HighlightedItem
+  | QgisMap
+  | AppComment
+  | Booking
+  | HighlightedResource
 
 const props = withDefaults(
   defineProps<{
@@ -128,8 +154,8 @@ function isChipColumn(tableKey: string): boolean {
 
 const defaultColumnWidths = ['15%', '40%', '25%', '20%']
 const columnWidths = props.columnWidths || defaultColumnWidths
-const gridTemplateColumns = computed(() =>
-  (props.selectable ? '2.5rem ' : '') + columnWidths.join(' ')
+const gridTemplateColumns = computed(
+  () => (props.selectable ? '2.5rem ' : '') + columnWidths.join(' ')
 )
 const paginatedItems: Ref<Item[]> = ref([])
 

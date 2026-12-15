@@ -1,7 +1,9 @@
 <template>
   <div class="BookingFormView" v-if="space" ref="formRoot">
     <div class="BookingFormView__header" v-if="!isDone">
-      <PageTitle :title="isEditMode ? $t('divercity.booking.editTitle') : $t('divercity.booking.title')" />
+      <PageTitle
+        :title="isEditMode ? $t('divercity.booking.editTitle') : $t('divercity.booking.title')"
+      />
     </div>
 
     <div class="BookingFormView__topActions">
@@ -13,12 +15,24 @@
       >
         {{ $t('divercity.form.previous') }}
       </v-btn>
-      <v-btn variant="elevated" color="main-red" class="ms-auto" v-if="!isDone" @click="handleCancelClick">
+      <v-btn
+        variant="elevated"
+        color="main-red"
+        class="ms-auto"
+        v-if="!isDone"
+        @click="handleCancelClick"
+      >
         {{ $t('divercity.form.cancel') }}
       </v-btn>
     </div>
 
-    <v-stepper v-if="!isDone" v-model="currentStep" class="BookingFormView__stepper" flat non-linear>
+    <v-stepper
+      v-if="!isDone"
+      v-model="currentStep"
+      class="BookingFormView__stepper"
+      flat
+      non-linear
+    >
       <v-stepper-header>
         <v-stepper-item
           :title="$t('divercity.booking.step1')"
@@ -47,7 +61,9 @@
           <v-stepper-window-item :value="1">
             <div class="Form Form--booking">
               <div class="Form__fieldCtn">
-                <label class="Form__label required">{{ $t('divercity.booking.fields.lastName') }}</label>
+                <label class="Form__label required">{{
+                  $t('divercity.booking.fields.lastName')
+                }}</label>
                 <v-text-field
                   density="compact"
                   variant="outlined"
@@ -69,7 +85,9 @@
                 />
               </div>
               <div class="Form__fieldCtn">
-                <label class="Form__label required">{{ $t('divercity.booking.fields.organization') }}</label>
+                <label class="Form__label required">{{
+                  $t('divercity.booking.fields.organization')
+                }}</label>
                 <v-text-field
                   density="compact"
                   variant="outlined"
@@ -80,7 +98,9 @@
                 />
               </div>
               <div class="Form__fieldCtn">
-                <label class="Form__label required">{{ $t('divercity.booking.fields.role') }}</label>
+                <label class="Form__label required">{{
+                  $t('divercity.booking.fields.role')
+                }}</label>
                 <v-text-field
                   density="compact"
                   variant="outlined"
@@ -91,7 +111,9 @@
                 />
               </div>
               <div class="Form__fieldCtn">
-                <label class="Form__label required">{{ $t('divercity.booking.fields.email') }}</label>
+                <label class="Form__label required">{{
+                  $t('divercity.booking.fields.email')
+                }}</label>
                 <v-text-field
                   density="compact"
                   variant="outlined"
@@ -102,7 +124,9 @@
                 />
               </div>
               <div class="Form__fieldCtn">
-                <label class="Form__label required">{{ $t('divercity.booking.fields.phone') }}</label>
+                <label class="Form__label required">{{
+                  $t('divercity.booking.fields.phone')
+                }}</label>
                 <v-text-field
                   density="compact"
                   variant="outlined"
@@ -119,7 +143,9 @@
           <v-stepper-window-item :value="2">
             <div class="Form Form--booking">
               <div class="Form__fieldCtn">
-                <label class="Form__label required">{{ $t('divercity.booking.fields.title') }}</label>
+                <label class="Form__label required">{{
+                  $t('divercity.booking.fields.title')
+                }}</label>
                 <v-text-field
                   density="compact"
                   variant="outlined"
@@ -130,7 +156,9 @@
                 />
               </div>
               <div class="Form__fieldCtn">
-                <label class="Form__label">{{ $t('divercity.booking.fields.eventActivityType') }}</label>
+                <label class="Form__label">{{
+                  $t('divercity.booking.fields.eventActivityType')
+                }}</label>
                 <v-select
                   density="compact"
                   variant="outlined"
@@ -148,7 +176,11 @@
               <div class="Form__fieldCtn">
                 <label class="Form__label required">
                   {{ $t('divercity.booking.fields.participantCount') }}
-                  <span v-if="space?.maxCapacity"> ({{ $t('divercity.booking.fields.maxCapacityHint', { max: space.maxCapacity }) }})</span>
+                  <span v-if="space?.maxCapacity">
+                    ({{
+                      $t('divercity.booking.fields.maxCapacityHint', { max: space.maxCapacity })
+                    }})</span
+                  >
                 </label>
                 <v-text-field
                   type="number"
@@ -159,22 +191,42 @@
                   :error-messages="form.participantCount.errorMessage.value"
                   @blur="form.participantCount.handleChange"
                 />
-                <v-alert v-if="hasParticipantCountExceeded" type="warning" variant="tonal" density="compact" class="mt-2">
-                  {{ $t('divercity.booking.errors.participantCountExceeded', { max: space.maxCapacity }) }}
+                <v-alert
+                  v-if="hasParticipantCountExceeded"
+                  type="warning"
+                  variant="tonal"
+                  density="compact"
+                  class="mt-2"
+                >
+                  {{
+                    $t('divercity.booking.errors.participantCountExceeded', {
+                      max: space.maxCapacity
+                    })
+                  }}
                 </v-alert>
               </div>
 
               <!-- Pièces jointes existantes, affichées uniquement en mode édition -->
               <div class="Form__fieldCtn" v-if="isEditMode && existingAgenda">
-                <label class="Form__label">{{ $t('divercity.booking.fields.currentAgenda') }}</label>
-                <a :href="getAttachmentUrl(existingAgenda)" target="_blank" class="BookingFormView__existingFile">
+                <label class="Form__label">{{
+                  $t('divercity.booking.fields.currentAgenda')
+                }}</label>
+                <a
+                  :href="getAttachmentUrl(existingAgenda)"
+                  target="_blank"
+                  class="BookingFormView__existingFile"
+                >
                   <v-icon icon="$folder" size="small" class="mr-1" />
                   {{ $t('divercity.admin.detail.agendaFile') }}
                 </a>
               </div>
               <div class="Form__fieldCtn">
                 <label class="Form__label" :class="{ required: !isEditMode }">
-                  {{ isEditMode ? $t('divercity.booking.fields.replaceAgenda') : $t('divercity.booking.fields.agenda') }}
+                  {{
+                    isEditMode
+                      ? $t('divercity.booking.fields.replaceAgenda')
+                      : $t('divercity.booking.fields.agenda')
+                  }}
                 </label>
                 <v-file-input
                   density="compact"
@@ -188,7 +240,9 @@
               </div>
 
               <div class="Form__fieldCtn" v-if="isEditMode && existingResourceDocuments.length">
-                <label class="Form__label">{{ $t('divercity.booking.fields.currentResourceDocuments') }}</label>
+                <label class="Form__label">{{
+                  $t('divercity.booking.fields.currentResourceDocuments')
+                }}</label>
                 <div class="BookingFormView__attachedFiles">
                   <a
                     v-for="doc in existingResourceDocuments"
@@ -204,7 +258,11 @@
               </div>
               <div class="Form__fieldCtn">
                 <label class="Form__label" :class="{ required: !isEditMode }">
-                  {{ isEditMode ? $t('divercity.booking.fields.replaceResourceDocument') : $t('divercity.booking.fields.resourceDocument') }}
+                  {{
+                    isEditMode
+                      ? $t('divercity.booking.fields.replaceResourceDocument')
+                      : $t('divercity.booking.fields.resourceDocument')
+                  }}
                 </label>
                 <v-file-input
                   density="compact"
@@ -217,13 +275,16 @@
                   persistent-hint
                   v-model="form.resourceDocument.value.value"
                   :error-messages="form.resourceDocument.errorMessage.value"
-                  @update:model-value="form.resourceDocument.handleChange(form.resourceDocument.value.value)"
+                  @update:model-value="
+                    form.resourceDocument.handleChange(form.resourceDocument.value.value)
+                  "
                 />
               </div>
 
-
               <div class="Form__fieldCtn">
-                <label class="Form__label">{{ $t('divercity.booking.fields.additionalInformation') }}</label>
+                <label class="Form__label">{{
+                  $t('divercity.booking.fields.additionalInformation')
+                }}</label>
                 <v-textarea
                   variant="outlined"
                   :placeholder="$t('divercity.booking.placeholders.additionalInformation')"
@@ -254,7 +315,6 @@
                   </v-chip>
                 </div>
               </div>
-
             </div>
           </v-stepper-window-item>
 
@@ -262,7 +322,9 @@
           <v-stepper-window-item :value="3">
             <div class="Form Form--booking">
               <div class="Form__fieldCtn BookingFormView__dateField">
-                <label class="Form__label required">{{ $t('divercity.booking.fields.date') }}</label>
+                <label class="Form__label required">{{
+                  $t('divercity.booking.fields.date')
+                }}</label>
                 <BookingCalendarFilter
                   :space-id="space.id"
                   v-model="form.date.value.value"
@@ -292,7 +354,9 @@
               </div> -->
 
               <div class="Form__fieldCtn">
-                <label class="Form__label required">{{ $t('divercity.booking.fields.startTime') }}</label>
+                <label class="Form__label required">{{
+                  $t('divercity.booking.fields.startTime')
+                }}</label>
                 <v-select
                   density="compact"
                   variant="outlined"
@@ -314,13 +378,24 @@
                 />
               </div>
 
-              <v-alert v-if="hasAvailabilityConflict" type="warning" variant="tonal" density="compact">
+              <v-alert
+                v-if="hasAvailabilityConflict"
+                type="warning"
+                variant="tonal"
+                density="compact"
+              >
                 {{ $t('divercity.booking.availability.conflict') }}
               </v-alert>
 
               <div class="Form__fieldCtn">
                 <label class="Form__label">{{ $t('divercity.booking.fields.duration') }}</label>
-                <v-text-field density="compact" variant="outlined" :model-value="duration" readonly disabled />
+                <v-text-field
+                  density="compact"
+                  variant="outlined"
+                  :model-value="duration"
+                  readonly
+                  disabled
+                />
               </div>
             </div>
           </v-stepper-window-item>
@@ -405,7 +480,13 @@
 
 <script setup lang="ts">
 import PageTitle from '@/components/text-elements/PageTitle.vue'
-import type { Booking, BookingSubmission, EventActivityType, InformationSource, BookingAttachment } from '@/models/interfaces/divercity/Booking'
+import type {
+  Booking,
+  BookingSubmission,
+  EventActivityType,
+  InformationSource,
+  BookingAttachment
+} from '@/models/interfaces/divercity/Booking'
 import { i18n } from '@/plugins/i18n'
 import { addNotification } from '@/services/notifications/NotificationService'
 import { NotificationType } from '@/models/enums/app/NotificationType'
@@ -421,9 +502,6 @@ import { computed, onMounted, ref, watch } from 'vue'
 import { getHalfHourTimeOptions } from '@/services/utils/divercity/timeSlots'
 import { nextTick } from 'vue'
 import BookingCalendarFilter from './BookingCalendarFilter.vue'
-
-
-
 
 const applicationStore = useApplicationStore()
 const spacesStore = useSpacesStore()
@@ -449,16 +527,16 @@ const showCancelConfirm = ref(false)
 const otherSourceValue = ref('')
 const formRoot = ref<HTMLElement | null>(null)
 
-
-const { form, handleSubmit, isSubmitting, stepFields, setValues } = BookingFormService.getBookingForm(
-  {
-    lastName: userStore.currentUser?.lastName ?? '',
-    firstName: userStore.currentUser?.firstName ?? '',
-    email: userStore.currentUser?.email ?? '',
-    organization: userStore.currentUser?.organisation ?? '',
-  },
-  isEditMode.value
-)
+const { form, handleSubmit, isSubmitting, stepFields, setValues } =
+  BookingFormService.getBookingForm(
+    {
+      lastName: userStore.currentUser?.lastName ?? '',
+      firstName: userStore.currentUser?.firstName ?? '',
+      email: userStore.currentUser?.email ?? '',
+      organization: userStore.currentUser?.organisation ?? ''
+    },
+    isEditMode.value
+  )
 
 const { form: sourceForm, isSubmitting: isSourceSubmitting } =
   BookingFormService.getInformationSourceForm()
@@ -468,11 +546,13 @@ const hasUnsavedChanges = computed(() => Object.values(form).some((field) => fie
 const otherDocumentInput = ref<HTMLInputElement | null>(null)
 const otherDocumentFiles = ref<globalThis.File[]>([])
 
-const existingAgenda = computed(() =>
-  editingBooking.value?.bookingAttachments?.find((a: any) => a.type === 'AGENDA') ?? null
+const existingAgenda = computed(
+  () => editingBooking.value?.bookingAttachments?.find((a: any) => a.type === 'AGENDA') ?? null
 )
 const existingResourceDocuments = computed(
-  () => editingBooking.value?.bookingAttachments?.filter((a: any) => a.type === 'RESOURCE_DOCUMENT') ?? []
+  () =>
+    editingBooking.value?.bookingAttachments?.filter((a: any) => a.type === 'RESOURCE_DOCUMENT') ??
+    []
 )
 
 function handleCancelClick() {
@@ -630,7 +710,11 @@ const submitBooking = handleSubmit(
       createdBookingId.value = (booking['@id'] as string).split('/').pop() ?? null
       isDone.value = true
     } catch (error) {
-      addNotification(i18n.t('divercity.booking.errors.submit'), NotificationType.ERROR, error as string)
+      addNotification(
+        i18n.t('divercity.booking.errors.submit'),
+        NotificationType.ERROR,
+        error as string
+      )
     }
   },
   (errors) => {
@@ -663,14 +747,18 @@ const submitEdit = handleSubmit(
       }
 
       const hasNewAgenda = values.agenda instanceof File
-      const hasNewResourceDocuments = Array.isArray(values.resourceDocument) && values.resourceDocument.length > 0
-      const hasNewOtherDocuments = Array.isArray(values.otherDocument) && values.otherDocument.length > 0
+      const hasNewResourceDocuments =
+        Array.isArray(values.resourceDocument) && values.resourceDocument.length > 0
+      const hasNewOtherDocuments =
+        Array.isArray(values.otherDocument) && values.otherDocument.length > 0
 
       if (hasNewAgenda || hasNewResourceDocuments || hasNewOtherDocuments) {
         const [agendaFile, resourceFiles, otherFiles] = await Promise.all([
           hasNewAgenda ? FileUploader.uploadFile(values.agenda) : Promise.resolve(null),
           hasNewResourceDocuments
-            ? Promise.all((values.resourceDocument as File[]).map((f) => FileUploader.uploadFile(f)))
+            ? Promise.all(
+                (values.resourceDocument as File[]).map((f) => FileUploader.uploadFile(f))
+              )
             : Promise.resolve([]),
           hasNewOtherDocuments
             ? Promise.all((values.otherDocument as File[]).map((f) => FileUploader.uploadFile(f)))
@@ -680,19 +768,25 @@ const submitEdit = handleSubmit(
         // Remplace l'agenda si un nouveau a été fourni, sinon conserve l'existant.
         const keptAgenda = hasNewAgenda
           ? []
-          : (editingBooking.value?.bookingAttachments?.filter((a: any) => a.type === 'AGENDA') ?? []).map(
-              (a: any) => ({ fileObject: a.fileObject['@id'] ?? a.fileObject, type: 'AGENDA' })
-            )
+          : (
+              editingBooking.value?.bookingAttachments?.filter((a: any) => a.type === 'AGENDA') ??
+              []
+            ).map((a: any) => ({ fileObject: a.fileObject['@id'] ?? a.fileObject, type: 'AGENDA' }))
         const keptResourceDocuments = hasNewResourceDocuments
           ? []
-          : (editingBooking.value?.bookingAttachments?.filter((a: any) => a.type === 'RESOURCE_DOCUMENT') ?? []).map(
-              (a: any) => ({ fileObject: a.fileObject['@id'] ?? a.fileObject, type: 'RESOURCE_DOCUMENT' })
-            )
+          : (
+              editingBooking.value?.bookingAttachments?.filter(
+                (a: any) => a.type === 'RESOURCE_DOCUMENT'
+              ) ?? []
+            ).map((a: any) => ({
+              fileObject: a.fileObject['@id'] ?? a.fileObject,
+              type: 'RESOURCE_DOCUMENT'
+            }))
         const keptOtherDocuments = hasNewOtherDocuments
           ? []
-          : (editingBooking.value?.bookingAttachments?.filter((a: any) => a.type === 'OTHER') ?? []).map(
-              (a: any) => ({ fileObject: a.fileObject['@id'] ?? a.fileObject, type: 'OTHER' })
-            )
+          : (
+              editingBooking.value?.bookingAttachments?.filter((a: any) => a.type === 'OTHER') ?? []
+            ).map((a: any) => ({ fileObject: a.fileObject['@id'] ?? a.fileObject, type: 'OTHER' }))
 
         payload.bookingAttachments = [
           ...keptAgenda,
@@ -710,7 +804,11 @@ const submitEdit = handleSubmit(
       addNotification(i18n.t('divercity.booking.editSuccess'), NotificationType.SUCCESS)
       router.push({ name: 'myDiverCityBookings' })
     } catch (error) {
-      addNotification(i18n.t('divercity.booking.errors.submit'), NotificationType.ERROR, error as string)
+      addNotification(
+        i18n.t('divercity.booking.errors.submit'),
+        NotificationType.ERROR,
+        error as string
+      )
     }
   },
   (errors) => {
@@ -763,7 +861,7 @@ watch(
         newDate as string,
         newDate as string
       )
-    } catch (error) {
+    } catch {
       dayAvailability.value = []
     } finally {
       isCheckingAvailability.value = false
@@ -829,7 +927,6 @@ const hasParticipantCountExceeded = computed(() => {
       margin-top: 0.15rem;
     }
   }
-
 
   &__topActions {
     display: flex;

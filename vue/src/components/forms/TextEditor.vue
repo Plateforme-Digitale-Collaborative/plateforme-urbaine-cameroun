@@ -68,9 +68,9 @@
 </template>
 
 <script setup lang="ts">
-import StarterKit from '@tiptap/starter-kit';
-import { Editor, EditorContent } from '@tiptap/vue-3';
-import { computed, onBeforeUnmount, onMounted, type ModelRef } from 'vue';
+import StarterKit from '@tiptap/starter-kit'
+import { Editor, EditorContent } from '@tiptap/vue-3'
+import { computed, onBeforeUnmount, onMounted, type ModelRef } from 'vue'
 
 const contentModel: ModelRef<string> = defineModel('contentModel', { required: true })
 const props = withDefaults(

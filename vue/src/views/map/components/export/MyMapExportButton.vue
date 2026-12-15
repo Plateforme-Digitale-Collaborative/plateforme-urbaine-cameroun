@@ -12,7 +12,7 @@
   </div>
 </template>
 <script setup lang="ts">
-import { useMyMapStore } from '@/stores/myMapStore';
+import { useMyMapStore } from '@/stores/myMapStore'
 
 const mapStore = useMyMapStore()
 </script>

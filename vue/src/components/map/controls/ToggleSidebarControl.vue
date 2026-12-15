@@ -21,7 +21,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed } from 'vue';
+import { computed } from 'vue'
 const isToggled = defineModel<boolean>({ default: false })
 const props = withDefaults(
   defineProps<{

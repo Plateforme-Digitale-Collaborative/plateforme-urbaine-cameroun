@@ -28,7 +28,7 @@
             size="small"
             icon="$arrowRight"
             class="text-main-blue"
-            @click="editResource(item as Resource, FormType.VALIDATE)"
+            @click="editResource(item as Resource)"
           >
             <v-icon icon="$arrowRight" color="main-blue"></v-icon>
           </v-btn>
@@ -59,7 +59,6 @@
 import AdminTable from '@/components/admin/AdminTable.vue'
 import AdminTopBar from '@/components/admin/AdminTopBar.vue'
 import HighlightButton from '@/components/global/HighlightButton.vue'
-import { FormType } from '@/models/enums/app/FormType'
 import type { Resource } from '@/models/interfaces/Resource'
 import { i18n } from '@/plugins/i18n'
 import { useResourceStore } from '@/stores/resourceStore'
@@ -85,7 +84,8 @@ const showResourceForm = () => {
   resourceStore.isResourceFormShown = true
 }
 
-const editResource = async (resource: Resource, type: FormType = FormType.EDIT) => {
+// Le mode (édition / validation) est déduit de resource.isValidated dans EditContentDialog
+const editResource = async (resource: Resource) => {
   resourceStore.editedResourceId = resource.id
   showResourceForm()
 }

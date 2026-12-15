@@ -9,11 +9,7 @@
       <p class="MyBookingCard__space">{{ spaceName }}</p>
 
       <!-- Affichage du type d'évènement juste sous le nom de l'espace -->
-      <span
-        v-if="eventType"
-        class="MyBookingCard__eventType"
-        :style="eventTypeStyle"
-      >
+      <span v-if="eventType" class="MyBookingCard__eventType" :style="eventTypeStyle">
         {{ eventType.shortLabel || eventType.label }}
       </span>
 
@@ -41,7 +37,6 @@ import { localizeDate } from '@/services/utils/UtilsService'
 import { mdiEye } from '@mdi/js'
 import { computed } from 'vue'
 import { getBookingStatusColor } from '@/services/divercity/BookingStatusService'
-
 
 const props = defineProps<{ booking: Booking }>()
 defineEmits(['view'])

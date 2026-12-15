@@ -29,7 +29,7 @@
               />
             </div>
           </div>
-          
+
           <div class="Footer__adressCtn Footer__adressCtn--clickable" @click="openOfficeOnMap">
             <v-icon icon="$mapMarkerOutline"></v-icon>
             <div class="Footer__adress">
@@ -38,8 +38,8 @@
               <span>Rue 1.828</span>
               <span>Yaoundé</span>
             </div>
-            </div>
-            <div class="Footer__adressCtn">
+          </div>
+          <div class="Footer__adressCtn">
             <v-icon icon="$phoneOutline"></v-icon>
             <div class="Footer__adress">
               <span>00 237 6 52 26 66 18</span>
@@ -51,7 +51,7 @@
             variant="flat"
             prepend-icon="$emailOutline"
             append-icon="$arrowRight"
-            onclick="location.href='mailto:plateformeurbaine@gmail.com';"
+            onclick="location.href = 'mailto:plateformeurbaine@gmail.com'"
             >{{ $t('footer.email') }}</v-btn
           >
         </div>
@@ -86,13 +86,15 @@
             <a href="https://cvuc-uccc.com" target="_blank"
               ><img loading="lazy" src="@/assets/images/footer/cvuc.png" alt="cvuc"
             /></a>
-             <a href="https://www.osidimbea.cm" target="_blank"
+            <a href="https://www.osidimbea.cm" target="_blank"
               ><img loading="lazy" src="@/assets/images/footer/amvc.png" alt="amvc"
             /></a>
             <a href="https://arc.cm" target="_blank"
               ><img loading="lazy" src="@/assets/images/footer/arc.png" alt="arc"
             /></a>
-            <a href="https://www.facebook.com/p/Communaut%C3%A9-Urbaine-de-Douala-100068953398194/?locale=fr_FR" target="_blank"
+            <a
+              href="https://www.facebook.com/p/Communaut%C3%A9-Urbaine-de-Douala-100068953398194/?locale=fr_FR"
+              target="_blank"
               ><img loading="lazy" src="@/assets/images/footer/douala.png" alt="douala"
             /></a>
             <a href="https://www.facebook.com/groups/2611030598941314" target="_blank"
@@ -119,7 +121,6 @@
 
 <script setup lang="ts">
 import { useRouter } from 'vue-router'
-
 
 const router = useRouter()
 const whatsappLink = `https://wa.me/${'+237652266618'.replace(/\D/g, '')}`

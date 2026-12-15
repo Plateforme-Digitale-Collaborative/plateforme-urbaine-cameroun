@@ -16,7 +16,7 @@
 </template>
 
 <script setup lang="ts">
-import type { Kpi } from '@/models/interfaces/Kpi';
+import type { Kpi } from '@/models/interfaces/Kpi'
 
 defineProps<{
   kpi: Kpi

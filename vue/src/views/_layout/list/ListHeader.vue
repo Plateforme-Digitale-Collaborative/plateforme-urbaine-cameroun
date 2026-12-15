@@ -10,8 +10,8 @@
 </template>
 
 <script setup lang="ts">
-import PageTitle from '@/components/text-elements/PageTitle.vue';
-import ListSearchBar from '@/views/_layout/list/ListSearchBar.vue';
+import PageTitle from '@/components/text-elements/PageTitle.vue'
+import ListSearchBar from '@/views/_layout/list/ListSearchBar.vue'
 
 const searchQuery = defineModel()
 defineProps<{

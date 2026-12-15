@@ -39,113 +39,116 @@ export class ProjectExportService {
     { header: 'Mis à jour le', key: 'updatedAt', width: 14, numFmt: DATE_FORMAT }
   ]
 
-    static async exportToExcel(projects: Project[]): Promise<void> {
-        if (!projects || projects.length === 0) {
-            addNotification(i18n.t('projects.export.empty'), NotificationType.WARNING)
-            return
-        }
+  static async exportToExcel(projects: Project[]): Promise<void> {
+    if (!projects || projects.length === 0) {
+      addNotification(i18n.t('projects.export.empty'), NotificationType.WARNING)
+      return
+    }
 
-        const [{ default: ExcelJS }, { saveAs }] = await Promise.all([
-            import('exceljs'),
-            import('file-saver')
-        ])
+    const [{ default: ExcelJS }, { saveAs }] = await Promise.all([
+      import('exceljs'),
+      import('file-saver')
+    ])
 
-        const workbook = new ExcelJS.Workbook()
-        workbook.creator = 'Plateforme Urbaine Cameroun'
-        workbook.created = new Date()
-        // Force Excel/LibreOffice à recalculer les formules à l'ouverture,
-        // en plus du "result" mis en cache ci-dessous (double sécurité).
-        workbook.calcProperties = { fullCalcOnLoad: true }
+    const workbook = new ExcelJS.Workbook()
+    workbook.creator = 'Plateforme Urbaine Cameroun'
+    workbook.created = new Date()
+    // Force Excel/LibreOffice à recalculer les formules à l'ouverture,
+    // en plus du "result" mis en cache ci-dessous (double sécurité).
+    workbook.calcProperties = { fullCalcOnLoad: true }
 
-        const groups = this.groupByStatus(projects)
+    const groups = this.groupByStatus(projects)
 
-        groups.forEach(({ status, projects: statusProjects }) => {
-            const sheet = workbook.addWorksheet(this.getSheetName(status, workbook))
-            sheet.columns = this.COLUMNS.map(({ header, key, width }) => ({ header, key, width }))
-            sheet.getRow(1).font = { bold: true, color: { argb: 'FF1F3864' } }
-            sheet.getRow(1).fill = {
-            type: 'pattern',
-            pattern: 'solid',
-            fgColor: { argb: 'FFDCE6F1' }
-            }
-            sheet.views = [{ state: 'frozen', ySplit: 1 }]
+    groups.forEach(({ status, projects: statusProjects }) => {
+      const sheet = workbook.addWorksheet(this.getSheetName(status, workbook))
+      sheet.columns = this.COLUMNS.map(({ header, key, width }) => ({ header, key, width }))
+      sheet.getRow(1).font = { bold: true, color: { argb: 'FF1F3864' } }
+      sheet.getRow(1).fill = {
+        type: 'pattern',
+        pattern: 'solid',
+        fgColor: { argb: 'FFDCE6F1' }
+      }
+      sheet.views = [{ state: 'frozen', ySplit: 1 }]
 
-            const totalCol = this.columnLetter('totalBudget')
-            const mobilizedCol = this.columnLetter('mobilizedFunds')
+      const totalCol = this.columnLetter('totalBudget')
+      const mobilizedCol = this.columnLetter('mobilizedFunds')
 
-            statusProjects.forEach((project) => {
-            const rowIndex = sheet.rowCount + 1
-            const hasBudgetData = project.totalBudget != null && project.mobilizedFunds != null
-            const residualGapValue = hasBudgetData
-                ? (project.totalBudget as number) - (project.mobilizedFunds as number)
-                : null
+      statusProjects.forEach((project) => {
+        const rowIndex = sheet.rowCount + 1
+        const hasBudgetData = project.totalBudget != null && project.mobilizedFunds != null
+        const residualGapValue = hasBudgetData
+          ? (project.totalBudget as number) - (project.mobilizedFunds as number)
+          : null
 
-            const row = sheet.addRow({
-                name: project.name,
-                owner: project.actor?.name || project.otherActor || '',
-                focalPointName: project.focalPointName,
-                focalPointEmail: project.focalPointEmail,
-                focalPointTel: project.focalPointTel,
-                administrativeScopes: (project.administrativeScopes || [])
-                .map((scope) => this.translate(`actors.scope.${scope}`, scope))
-                .join(', '),
-                location: project.geoData?.name || '',
-                thematics: (project.thematics || []).join(', '),
-                financingTypes: (project.financingTypes || [])
-                .map((type) => this.translate(`projects.financing.${type}`, type))
-                .join(', '),
-                technicalMaturity: project.technicalMaturity
-                ? this.translate(
-                    `projects.technicalMaturity.${project.technicalMaturity}`,
-                    project.technicalMaturity
-                    )
-                : '',
-                financialStatus: project.financialStatus
-                ? this.translate(
-                    `projects.financialStatus.${project.financialStatus}`,
-                    project.financialStatus
-                    )
-                : '',
-                totalBudget: project.totalBudget ?? null,
-                mobilizedFunds: project.mobilizedFunds ?? null,
-                // Formule + résultat mis en cache : le Gap s'affiche immédiatement
-                // à l'ouverture, ET reste recalculable si l'utilisateur modifie
-                // les montants dans le fichier exporté.
-                residualGap: hasBudgetData
-                ? { formula: `${totalCol}${rowIndex}-${mobilizedCol}${rowIndex}`, result: residualGapValue }
-                : null,
-                website: project.website,
-                createdAt: project.createdAt ? new Date(project.createdAt) : null,
-                updatedAt: project.updatedAt ? new Date(project.updatedAt) : null
-            })
-
-            // Formats appliqués directement sur les cellules de la ligne,
-            // indépendamment de tout format défini au niveau colonne.
-            ;['totalBudget', 'mobilizedFunds', 'residualGap'].forEach((key) => {
-                row.getCell(key).numFmt = CURRENCY_FORMAT
-            })
-            row.getCell('createdAt').numFmt = DATE_FORMAT
-            row.getCell('updatedAt').numFmt = DATE_FORMAT
-            })
-
-            // Conservé pour que les colonnes gardent leur format par défaut
-            // même si une future ligne est ajoutée par un autre code appelant.
-            this.COLUMNS.forEach(({ key, numFmt }) => {
-            if (numFmt) sheet.getColumn(key).numFmt = numFmt
-            })
+        const row = sheet.addRow({
+          name: project.name,
+          owner: project.actor?.name || project.otherActor || '',
+          focalPointName: project.focalPointName,
+          focalPointEmail: project.focalPointEmail,
+          focalPointTel: project.focalPointTel,
+          administrativeScopes: (project.administrativeScopes || [])
+            .map((scope) => this.translate(`actors.scope.${scope}`, scope))
+            .join(', '),
+          location: project.geoData?.name || '',
+          thematics: (project.thematics || []).join(', '),
+          financingTypes: (project.financingTypes || [])
+            .map((type) => this.translate(`projects.financing.${type}`, type))
+            .join(', '),
+          technicalMaturity: project.technicalMaturity
+            ? this.translate(
+                `projects.technicalMaturity.${project.technicalMaturity}`,
+                project.technicalMaturity
+              )
+            : '',
+          financialStatus: project.financialStatus
+            ? this.translate(
+                `projects.financialStatus.${project.financialStatus}`,
+                project.financialStatus
+              )
+            : '',
+          totalBudget: project.totalBudget ?? null,
+          mobilizedFunds: project.mobilizedFunds ?? null,
+          // Formule + résultat mis en cache : le Gap s'affiche immédiatement
+          // à l'ouverture, ET reste recalculable si l'utilisateur modifie
+          // les montants dans le fichier exporté.
+          residualGap: hasBudgetData
+            ? {
+                formula: `${totalCol}${rowIndex}-${mobilizedCol}${rowIndex}`,
+                result: residualGapValue
+              }
+            : null,
+          website: project.website,
+          createdAt: project.createdAt ? new Date(project.createdAt) : null,
+          updatedAt: project.updatedAt ? new Date(project.updatedAt) : null
         })
 
-        const buffer = await workbook.xlsx.writeBuffer()
-        const fileName = `projets_export_${this.formatDateForFileName(new Date())}.xlsx`
-        saveAs(
-            new Blob([buffer], {
-            type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
-            }),
-            fileName
-        )
+        // Formats appliqués directement sur les cellules de la ligne,
+        // indépendamment de tout format défini au niveau colonne.
+        ;['totalBudget', 'mobilizedFunds', 'residualGap'].forEach((key) => {
+          row.getCell(key).numFmt = CURRENCY_FORMAT
+        })
+        row.getCell('createdAt').numFmt = DATE_FORMAT
+        row.getCell('updatedAt').numFmt = DATE_FORMAT
+      })
 
-        addNotification(i18n.t('projects.export.success'), NotificationType.SUCCESS)
-    }
+      // Conservé pour que les colonnes gardent leur format par défaut
+      // même si une future ligne est ajoutée par un autre code appelant.
+      this.COLUMNS.forEach(({ key, numFmt }) => {
+        if (numFmt) sheet.getColumn(key).numFmt = numFmt
+      })
+    })
+
+    const buffer = await workbook.xlsx.writeBuffer()
+    const fileName = `projets_export_${this.formatDateForFileName(new Date())}.xlsx`
+    saveAs(
+      new Blob([buffer], {
+        type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
+      }),
+      fileName
+    )
+
+    addNotification(i18n.t('projects.export.success'), NotificationType.SUCCESS)
+  }
 
   /**
    * Regroupe les projets par statut réellement présent dans le jeu de

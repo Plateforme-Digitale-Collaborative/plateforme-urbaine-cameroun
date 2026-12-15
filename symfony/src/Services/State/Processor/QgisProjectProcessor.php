@@ -40,7 +40,21 @@ class QgisProjectProcessor implements ProcessorInterface
     private function isAllowedQgisProjectFile(\SplFileInfo $file): bool
     {
         // Complete here the list of allowed qgis project extensions
-        $allowedExtensions = ['qgs', 'dbf', 'shx', 'prj', 'shp', 'cpg', 'dbf', 'sqlite', 'geojson'];
+        $allowedExtensions = [
+            // Projet QGIS
+            'qgs',
+
+            // Vecteur
+            'dbf', 'shx', 'prj', 'shp', 'cpg', 'sqlite', 'geojson',
+
+            // Raster
+            'tif', 'tiff',   // GeoTIFF
+            'tfw', 'wld',    // fichiers de géoréférencement (world files)
+            'ovr',           // pyramides externes
+            'xml',           // métadonnées GDAL (.aux.xml)
+            'jpg', 'jpeg', 'jgw',
+            'png', 'pgw',
+        ];
 
         $fileExtension = $file->getExtension();
 

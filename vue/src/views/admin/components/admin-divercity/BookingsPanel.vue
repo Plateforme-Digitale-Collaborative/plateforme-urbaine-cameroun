@@ -51,7 +51,6 @@ import { i18n } from '@/plugins/i18n'
 import BookingDetailDialog from './BookingDetailDialog.vue'
 import { getBookingStatusColor } from '@/services/divercity/BookingStatusService'
 
-
 const bookingsStore = useBookingsStore()
 const sortingKey = ref('EN_ATTENTE')
 const searchQuery = ref('')
@@ -94,14 +93,18 @@ function handleSortingKeyChange(newKey: string) {
   if (newKey === 'submittedAt') {
     submittedAtSortDirection.value =
       sortingKey.value === 'submittedAt'
-        ? submittedAtSortDirection.value === 'asc' ? 'desc' : 'asc'
+        ? submittedAtSortDirection.value === 'asc'
+          ? 'desc'
+          : 'asc'
         : 'asc'
   }
 
   if (newKey === 'eventDate') {
     eventDateSortDirection.value =
       sortingKey.value === 'eventDate'
-        ? eventDateSortDirection.value === 'asc' ? 'desc' : 'asc'
+        ? eventDateSortDirection.value === 'asc'
+          ? 'desc'
+          : 'asc'
         : 'asc'
   }
 

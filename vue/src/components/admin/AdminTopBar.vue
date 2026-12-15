@@ -22,7 +22,7 @@
         <v-icon icon="$menuDown" class="ml-1"></v-icon>
         <v-menu activator="parent">
           <v-list>
-           <v-list-item
+            <v-list-item
               v-for="(item, index) in sortingListItems"
               @click="handleSortingItemClick(item.sortingKey)"
               :key="index"
@@ -75,7 +75,6 @@ function handleSortingItemClick(key: string) {
 //     emit('updateSortingKey', sortingKey.value)
 //   }
 // )
-
 
 const title = computed(() => {
   switch (props.page) {

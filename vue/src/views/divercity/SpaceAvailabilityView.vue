@@ -15,7 +15,9 @@
           <span class="SpaceAvailabilityView__legendItem SpaceAvailabilityView__legendItem--free">
             {{ $t('divercity.availability.legend.free') }}
           </span>
-          <span class="SpaceAvailabilityView__legendItem SpaceAvailabilityView__legendItem--partial">
+          <span
+            class="SpaceAvailabilityView__legendItem SpaceAvailabilityView__legendItem--partial"
+          >
             {{ $t('divercity.availability.legend.partial') }}
           </span>
           <span class="SpaceAvailabilityView__legendItem SpaceAvailabilityView__legendItem--full">
@@ -166,12 +168,12 @@ function getDaysInMonth(reference: Date): string[] {
   const month = reference.getMonth()
   const date = new Date(year, month, 1)
   const days: string[] = []
-  
+
   while (date.getMonth() === month) {
     days.push(toISODate(date))
     date.setDate(date.getDate() + 1)
   }
-  
+
   return days
 }
 
@@ -219,7 +221,7 @@ const calendarAttributes = computed(() => {
       highlight: {
         style: {
           backgroundColor: color,
-          borderRadius: '50%',
+          borderRadius: '50%'
         },
         contentStyle: {
           color: '#ffffff',
@@ -328,7 +330,7 @@ function bookThisSlot() {
     }
 
     &--partial::before {
-      background: #F97316;
+      background: #f97316;
     }
 
     &--full::before {

@@ -16,7 +16,8 @@ import type { GeoData } from './geo/GeoData'
 import type { BaseMediaObject } from './object/MediaObject'
 
 export interface Resource
-  extends Timestampable,
+  extends
+    Timestampable,
     Validateable,
     Blameable,
     ThematicItem,

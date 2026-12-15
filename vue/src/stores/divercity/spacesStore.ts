@@ -13,7 +13,6 @@ export const useSpacesStore = defineStore(StoresList.DIVERCITY_SPACES, () => {
   const publicBookings = ref<PublicBooking[]>([])
   const preselectedSlot = ref<{ date: string; startTime: string; endTime: string } | null>(null)
 
-
   async function getMainSpace(): Promise<void> {
     const spaces = await SpacesService.getSpaces()
     mainSpace.value = spaces.length > 0 ? spaces[0] : null
@@ -39,6 +38,5 @@ export const useSpacesStore = defineStore(StoresList.DIVERCITY_SPACES, () => {
     getMainSpace,
     getPublicBookings,
     getMainHighlights
-    
   }
 })

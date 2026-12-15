@@ -4,7 +4,13 @@
 
     <div class="MyBookingsView__topBar mt-6">
       <p class="MyBookingsView__count">
-        {{ $t('divercity.myBookings.count', { count: myBookingsStore.totalItems }, myBookingsStore.totalItems) }}
+        {{
+          $t(
+            'divercity.myBookings.count',
+            { count: myBookingsStore.totalItems },
+            myBookingsStore.totalItems
+          )
+        }}
       </p>
       <v-btn color="main-red" variant="flat" @click="goToBookingForm">
         {{ $t('divercity.myBookings.newBooking') }}

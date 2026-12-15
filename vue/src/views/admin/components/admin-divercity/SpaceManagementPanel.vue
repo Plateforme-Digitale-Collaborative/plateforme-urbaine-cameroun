@@ -14,7 +14,12 @@
 
     <div class="Form__fieldCtn">
       <label class="Form__label">{{ $t('divercity.form.maxCapacity') }}</label>
-      <v-text-field type="number" density="compact" variant="outlined" v-model.number="form.maxCapacity" />
+      <v-text-field
+        type="number"
+        density="compact"
+        variant="outlined"
+        v-model.number="form.maxCapacity"
+      />
     </div>
 
     <v-divider class="my-6" />
@@ -50,7 +55,10 @@
         density="compact"
         variant="outlined"
         :label="$t('divercity.form.semester')"
-        :items="[{ title: $t('divercity.form.semester1'), value: 1 }, { title: $t('divercity.form.semester2'), value: 2 }]"
+        :items="[
+          { title: $t('divercity.form.semester1'), value: 1 },
+          { title: $t('divercity.form.semester2'), value: 2 }
+        ]"
         v-model="row.semester"
         class="SpaceManagementPanel__reportSemester"
       />
@@ -60,7 +68,9 @@
         accept=".pdf"
         :label="$t('divercity.form.report')"
         v-model="row.reportFile"
-        :placeholder="row.existingReport ? $t('divercity.form.existingReportPlaceholder') : undefined"
+        :placeholder="
+          row.existingReport ? $t('divercity.form.existingReportPlaceholder') : undefined
+        "
       />
       <v-btn
         icon="$delete"
@@ -154,7 +164,11 @@ watch(
 
 function addReportRow() {
   const last = reportRows.value[0]
-  const nextYear = last ? (last.semester === 2 ? last.year + 1 : last.year) : new Date().getFullYear()
+  const nextYear = last
+    ? last.semester === 2
+      ? last.year + 1
+      : last.year
+    : new Date().getFullYear()
   const nextSemester: 1 | 2 = last ? (last.semester === 2 ? 1 : 2) : 1
 
   reportRows.value.unshift({
@@ -168,7 +182,6 @@ function addReportRow() {
 
 const isSubmitting = ref(false)
 const isDeleting = ref(false)
-
 
 async function submitAll() {
   if (!space.value) return
@@ -191,7 +204,6 @@ async function submitAll() {
         const uploaded = await FileUploader.uploadFile(row.reportFile)
         reportIri = uploaded['@id']
       }
-
 
       const payload: SpaceHighlightSubmission = {
         year: row.year,
@@ -228,7 +240,11 @@ async function removeReportRow(index: number) {
       reportRows.value.splice(index, 1)
       addNotification(i18n.t('divercity.form.deleteReportSuccess'), NotificationType.SUCCESS)
     } catch (error) {
-      addNotification(i18n.t('divercity.form.deleteReportError'), NotificationType.ERROR, error as string)
+      addNotification(
+        i18n.t('divercity.form.deleteReportError'),
+        NotificationType.ERROR,
+        error as string
+      )
     }
     isDeleting.value = false
   } else {

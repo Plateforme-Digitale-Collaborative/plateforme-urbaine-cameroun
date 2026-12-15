@@ -23,11 +23,11 @@
             :label="$t('filters.search')"
             density="comfortable"
           >
-          <template v-slot:prepend-inner>
-            <v-icon icon="$magnify" color="main-blue"></v-icon>
-          </template>
-        </v-text-field>
-        <!-- <v-select
+            <template v-slot:prepend-inner>
+              <v-icon icon="$magnify" color="main-blue"></v-icon>
+            </template>
+          </v-text-field>
+          <!-- <v-select
             class="ProjectsView__sortSelect fit"
             variant="outlined"
             hide-details="auto"
@@ -38,37 +38,37 @@
             item-title="label"
             item-value="value"
           ></v-select> -->
-                  <v-btn
-          class="ProjectsView__filterBtn"
-          variant="outlined"
-          color="main-blue"
-          @click="projectStore.isFilterModalShown = true"
-        >
-          <v-img :src="filterIcon" class="ProjectsView__filterBtnIcon" />
-          <span class="ProjectsView__filterBtnText">{{ $t('projects.map.filterProjects') }}</span>
-        </v-btn>
+          <v-btn
+            class="ProjectsView__filterBtn"
+            variant="outlined"
+            color="main-blue"
+            @click="projectStore.isFilterModalShown = true"
+          >
+            <v-img :src="filterIcon" class="ProjectsView__filterBtnIcon" />
+            <span class="ProjectsView__filterBtnText">{{ $t('projects.map.filterProjects') }}</span>
+          </v-btn>
 
-        <v-btn
-          class="ProjectsView__exportBtn"
-          variant="outlined"
-          color="main-blue"
-          :loading="isExporting"
-          :disabled="isExporting"
-          @click="exportProjects"
-        >
-          <v-icon :icon="mdiDownload" class="ProjectsView__exportBtnIcon" />
-          <span class="ProjectsView__exportBtnText">{{ $t('projects.export.button') }}</span>
-        </v-btn>
+          <v-btn
+            class="ProjectsView__exportBtn"
+            variant="outlined"
+            color="main-blue"
+            :loading="isExporting"
+            :disabled="isExporting"
+            @click="exportProjects"
+          >
+            <v-icon :icon="mdiDownload" class="ProjectsView__exportBtnIcon" />
+            <span class="ProjectsView__exportBtnText">{{ $t('projects.export.button') }}</span>
+          </v-btn>
 
-        <v-btn
-          class="ProjectsView__resetFiltersBtn"
-          :icon="mdiRefresh"
-          variant="text"
-          density="comfortable"
-          @click="resetFilters"
-          :title="$t('labels.reset')"
-        ></v-btn>
-      </div>
+          <v-btn
+            class="ProjectsView__resetFiltersBtn"
+            :icon="mdiRefresh"
+            variant="text"
+            density="comfortable"
+            @click="resetFilters"
+            :title="$t('labels.reset')"
+          ></v-btn>
+        </div>
       </div>
       <div class="ProjectsView__list">
         <ProjectCard
@@ -86,65 +86,62 @@
   </div>
 </template>
 <script setup lang="ts">
-  import { mdiFilterVariant,mdiDownload, mdiRefresh } from '@mdi/js'
-  import filterIcon from '@/assets/images/icons/map/mdi-filter.svg'
-  import Pagination from '@/components/global/Pagination.vue'
-  import { UserRoles } from '@/models/enums/auth/UserRoles'
-  // import { SortKey } from '@/models/enums/SortKey'
-  import type { Project } from '@/models/interfaces/Project'
-  import { i18n } from '@/plugins/i18n'
-  import { useApplicationStore } from '@/stores/applicationStore'
-  import { useProjectStore } from '@/stores/projectStore'
-  import { useUserStore } from '@/stores/userStore'
-  import ProjectCard from '@/views/projects/components/ProjectCard.vue'
-  import ProjectMap from '@/views/projects/components/ProjectMap.vue'
-  import { computed, onBeforeMount, ref, type Ref } from 'vue'
-  import { ProjectExportService } from '@/services/projects/ProjectExportService'
+import { mdiDownload, mdiRefresh } from '@mdi/js'
+import filterIcon from '@/assets/images/icons/map/mdi-filter.svg'
+import Pagination from '@/components/global/Pagination.vue'
+import { UserRoles } from '@/models/enums/auth/UserRoles'
+// import { SortKey } from '@/models/enums/SortKey'
+import type { Project } from '@/models/interfaces/Project'
+import { useApplicationStore } from '@/stores/applicationStore'
+import { useProjectStore } from '@/stores/projectStore'
+import { useUserStore } from '@/stores/userStore'
+import ProjectCard from '@/views/projects/components/ProjectCard.vue'
+import ProjectMap from '@/views/projects/components/ProjectMap.vue'
+import { computed, onBeforeMount, ref, type Ref } from 'vue'
+import { ProjectExportService } from '@/services/projects/ProjectExportService'
 
+const userStore = useUserStore()
+const applicationStore = useApplicationStore()
+const projectStore = useProjectStore()
+const isExporting = ref(false)
 
-  const userStore = useUserStore()
-  const applicationStore = useApplicationStore()
-  const projectStore = useProjectStore()
-  const isExporting = ref(false)
+// const sortOptions = Object.values(SortKey).map((key) => {
+//   return {
+//     value: key,
+//     label: i18n.t('filters.sortBy.options.' + key)
+//   }
+// })
 
+const setHoveredProject = (id: string) => {
+  projectStore.hoveredProjectId = id
+}
 
-  // const sortOptions = Object.values(SortKey).map((key) => {
-  //   return {
-  //     value: key,
-  //     label: i18n.t('filters.sortBy.options.' + key)
-  //   }
-  // })
+// const setSortKey = (key: SortKey) => {
+//   projectStore.sortingProjectsSelectedMethod = key
+// }
 
-  const setHoveredProject = (id: string) => {
-    projectStore.hoveredProjectId = id
+onBeforeMount(async () => {
+  applicationStore.isLoading = true
+  await projectStore.getAll()
+  applicationStore.isLoading = false
+})
+
+const exportProjects = async () => {
+  isExporting.value = true
+  try {
+    await ProjectExportService.exportToExcel(orderedProjects.value)
+  } finally {
+    isExporting.value = false
   }
+}
 
-  // const setSortKey = (key: SortKey) => {
-  //   projectStore.sortingProjectsSelectedMethod = key
-  // }
-
-  onBeforeMount(async () => {
-    applicationStore.isLoading = true
-    await projectStore.getAll()
-    applicationStore.isLoading = false
-  })
-
-  const exportProjects = async () => {
-    isExporting.value = true
-    try {
-      await ProjectExportService.exportToExcel(orderedProjects.value)
-    } finally {
-      isExporting.value = false
-    }
-  }
-
-  const orderedProjects = computed(() => projectStore.orderedProjects)
-  const isProjectMapFullWidth = computed(() => projectStore.isProjectMapFullWidth)
-  const projectsCount = computed(() => orderedProjects.value.length)
-  const paginatedProjects: Ref<Project[]> = ref([])
-  const resetFilters = () => {
-    projectStore.resetFilters()
-  }
+const orderedProjects = computed(() => projectStore.orderedProjects)
+const isProjectMapFullWidth = computed(() => projectStore.isProjectMapFullWidth)
+const projectsCount = computed(() => orderedProjects.value.length)
+const paginatedProjects: Ref<Project[]> = ref([])
+const resetFilters = () => {
+  projectStore.resetFilters()
+}
 </script>
 
 <style lang="scss">
@@ -247,7 +244,7 @@
             }
           }
 
-                    .ProjectsView__exportBtn {
+          .ProjectsView__exportBtn {
             height: auto;
 
             :deep(.v-btn__prepend) {

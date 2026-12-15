@@ -37,7 +37,11 @@
     <div class="SpaceSheetView__ctn" v-if="upcomingBookings.length">
       <SectionBanner :text="$t('divercity.space.upcoming')" />
       <div class="SpaceSheetView__activityGrid SpaceSheetView__activityGrid--upcoming">
-        <BookingActivityCard v-for="booking in upcomingBookings" :key="booking.id" :booking="booking" />
+        <BookingActivityCard
+          v-for="booking in upcomingBookings"
+          :key="booking.id"
+          :booking="booking"
+        />
       </div>
     </div>
 
@@ -62,12 +66,24 @@
                 <v-icon icon="$filePdfBox" size="24" color="main-blue" />
               </div> -->
               <div class="ReportCard__info">
-                <span class="ReportCard__year">{{ highlight.year }} · S{{ highlight.semester }}</span>
+                <span class="ReportCard__year"
+                  >{{ highlight.year }} · S{{ highlight.semester }}</span
+                >
                 <span class="ReportCard__label">
-                  {{ $t('divercity.space.reportLabel', { year: highlight.year, semester: highlight.semester }) }}
+                  {{
+                    $t('divercity.space.reportLabel', {
+                      year: highlight.year,
+                      semester: highlight.semester
+                    })
+                  }}
                 </span>
               </div>
-              <v-icon icon="$downloadOutline" size="18" color="main-blue" class="ReportCard__download" />
+              <v-icon
+                icon="$downloadOutline"
+                size="18"
+                color="main-blue"
+                class="ReportCard__download"
+              />
             </a>
           </template>
           <div class="SpaceSheetView__reportPreview">
@@ -85,14 +101,12 @@ import SectionBanner from '@/components/banners/SectionBanner.vue'
 import BookingActivityCard from '@/views/divercity/components/BookingActivityCard.vue'
 import { formatHTMLForSheetView } from '@/services/utils/UtilsService'
 import { useSpacesStore } from '@/stores/divercity/spacesStore'
-import { computed, onMounted, ref } from 'vue'
+import { computed, onMounted } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useApplicationStore } from '@/stores/applicationStore'
-import DiverCityStaticKpi from '@/components/content/DiverCityStaticKpi.vue'
 import { DialogKey } from '@/models/enums/app/DialogKey'
 import { useUserStore } from '@/stores/userStore'
 import DiverCityHighlights from './components/DiverCityHighlights.vue'
-
 
 const applicationStore = useApplicationStore()
 const spacesStore = useSpacesStore()
@@ -102,18 +116,8 @@ const userStore = useUserStore()
 
 const space = computed(() => spacesStore.mainSpace)
 
-const isPreviewOpen = ref(false)
-const previewedReport = ref<(typeof recentReports.value)[number] | null>(null)
-
 onMounted(() => {
   applicationStore.isLoading = false
-})
-
-const currentHighlight = computed(() => {
-  if (!space.value?.highlights?.length) return null
-  return [...space.value.highlights].sort(
-    (a, b) => b.year - a.year || b.semester - a.semester
-  )[0]
 })
 
 const recentReports = computed(() => {
@@ -124,14 +128,10 @@ const recentReports = computed(() => {
     .sort((a, b) => b.year - a.year || b.semester - a.semester)
 })
 
-const formattedDescription = computed(() => formatHTMLForSheetView(space.value?.description as string))
-const featuredBookings = computed(() => spacesStore.publicBookings.slice(0, 3))
+const formattedDescription = computed(() =>
+  formatHTMLForSheetView(space.value?.description as string)
+)
 const upcomingBookings = computed(() => spacesStore.publicBookings.slice(0, 3))
-
-function openReportPreview(highlight: (typeof recentReports.value)[number]) {
-  previewedReport.value = highlight
-  isPreviewOpen.value = true
-}
 
 function checkAvailability() {
   goToOrAskLogin('divercitySpaceAvailability')
@@ -224,7 +224,9 @@ function goToOrAskLogin(routeName: string) {
     background: #fff;
     text-decoration: none;
     color: inherit;
-    transition: box-shadow 0.15s ease, transform 0.15s ease;
+    transition:
+      box-shadow 0.15s ease,
+      transform 0.15s ease;
 
     &:hover {
       box-shadow: 0 6px 18px rgba(0, 0, 0, 0.08);
@@ -286,7 +288,6 @@ function goToOrAskLogin(routeName: string) {
       }
     }
   }
-  
 }
 
 @media (max-width: $bp-xl) {
@@ -324,7 +325,7 @@ function goToOrAskLogin(routeName: string) {
       }
     }
 
-     &__reportsGrid {
+    &__reportsGrid {
       grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
     }
 

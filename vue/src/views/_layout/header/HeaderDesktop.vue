@@ -29,12 +29,7 @@
               <span class="Header__tabsText">{{ tab.name }}</span>
             </v-tab>
           </v-tabs>
-          <v-btn
-            base-color="main-red"
-            class="text-white"
-            :to="{ name: 'divercitySpace' }"
-            flat
-          >
+          <v-btn base-color="main-red" class="text-white" :to="{ name: 'divercitySpace' }" flat>
             {{ $t('header.divercitySpace') }}
           </v-btn>
           <v-btn base-color="white" class="text-main-blue" :to="{ name: 'map' }" flat>

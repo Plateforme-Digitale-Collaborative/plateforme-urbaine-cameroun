@@ -21,7 +21,9 @@
           <td class="StatsConnectionsTable__ip">{{ item.ipAddress ?? '—' }}</td>
           <td>{{ item.user }}</td>
           <td class="StatsConnectionsTable__date">
-            {{ localizeDate(item.connectedAt, { day: '2-digit', month: '2-digit', year: 'numeric' }) }}
+            {{
+              localizeDate(item.connectedAt, { day: '2-digit', month: '2-digit', year: 'numeric' })
+            }}
             {{ localizeTime(item.connectedAt) }}
           </td>
         </tr>

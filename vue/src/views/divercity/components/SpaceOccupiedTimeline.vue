@@ -22,19 +22,18 @@
           class="SpaceOccupiedTimeline__detailItem"
           :class="`SpaceOccupiedTimeline__detailItem--${slot.type}`"
         >
-          <span class="SpaceOccupiedTimeline__detailTime">{{ slot.startTime }} - {{ slot.endTime }}</span>
-          
+          <span class="SpaceOccupiedTimeline__detailTime"
+            >{{ slot.startTime }} - {{ slot.endTime }}</span
+          >
+
           <div class="SpaceOccupiedTimeline__detailContent">
             <!-- Titre de l'événement -->
             <h4 class="SpaceOccupiedTimeline__detailTitle">
               {{ slotTitle(slot) }}
             </h4>
-            
+
             <!-- Badge dynamique -->
-            <span 
-              class="SpaceOccupiedTimeline__activityBadge"
-              :style="badgeStyle(slot)"
-            >
+            <span class="SpaceOccupiedTimeline__activityBadge" :style="badgeStyle(slot)">
               {{ slotTypeLabel(slot) }}
             </span>
           </div>
@@ -45,7 +44,9 @@
         <li class="SpaceOccupiedTimeline__legendItem SpaceOccupiedTimeline__legendItem--booking">
           {{ $t('divercity.availability.legend.booking') }}
         </li>
-        <li class="SpaceOccupiedTimeline__legendItem SpaceOccupiedTimeline__legendItem--blocked_period">
+        <li
+          class="SpaceOccupiedTimeline__legendItem SpaceOccupiedTimeline__legendItem--blocked_period"
+        >
           {{ $t('divercity.availability.legend.blockedPeriod') }}
         </li>
       </ul>
@@ -69,11 +70,9 @@ const props = withDefaults(
   }>(),
   {
     dayStartHour: 8.5, // 08:30
-    dayEndHour: 17.5   // 17:30
+    dayEndHour: 17.5 // 17:30
   }
 )
-
-
 
 const totalMinutes = computed(() => (props.dayEndHour - props.dayStartHour) * 60)
 
@@ -102,8 +101,8 @@ function slotTitle(slot: SpaceAvailability): string {
 }
 
 function slotTypeLabel(slot: SpaceAvailability): string {
-  if (slot.type === 'booking' && slot.eventActivityTypeShortLabel ) {
-    return slot.eventActivityTypeShortLabel 
+  if (slot.type === 'booking' && slot.eventActivityTypeShortLabel) {
+    return slot.eventActivityTypeShortLabel
   }
 
   if (slot.type === 'booking' && slot.eventActivityTypeLabel) {
@@ -142,13 +141,17 @@ const hourMarks = computed(() => {
   const stepMins = 120 // Pas de 2 heures
 
   for (let m = startMins; m < endMins; m += stepMins) {
-    const hh = Math.floor(m / 60).toString().padStart(2, '0')
+    const hh = Math.floor(m / 60)
+      .toString()
+      .padStart(2, '0')
     const mm = (m % 60).toString().padStart(2, '0')
     marks.push(`${hh}h${mm}`)
   }
 
   // Ajoute l'heure de fin exacte (17h30) à la fin
-  const endH = Math.floor(endMins / 60).toString().padStart(2, '0')
+  const endH = Math.floor(endMins / 60)
+    .toString()
+    .padStart(2, '0')
   const endM = (endMins % 60).toString().padStart(2, '0')
   marks.push(`${endH}h${endM}`)
 
@@ -180,7 +183,7 @@ const hourMarks = computed(() => {
     }
 
     &--blocked_period {
-      background: #F97316;
+      background: #f97316;
     }
   }
 
@@ -213,7 +216,7 @@ const hourMarks = computed(() => {
     }
 
     &--blocked_period {
-      border-left-color: #F97316;
+      border-left-color: #f97316;
     }
   }
 
@@ -275,7 +278,7 @@ const hourMarks = computed(() => {
     }
 
     &--blocked_period::before {
-      background: #F97316;
+      background: #f97316;
     }
   }
 

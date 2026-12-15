@@ -116,9 +116,7 @@
       </div>
 
       <div class="Modal__block">
-        <label class="Modal__label">{{
-          $t('projects.popup.filters.financialStatus.label')
-        }}</label>
+        <label class="Modal__label">{{ $t('projects.popup.filters.financialStatus.label') }}</label>
         <v-chip-group
           v-model="projectStore.filters.financialStatuses"
           column

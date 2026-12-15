@@ -161,7 +161,7 @@ const router = createRouter({
           await spacesStore.getMainSpace()
           await spacesStore.getPublicBookings()
         } catch (error) {
-          console.error('Erreur lors du chargement de l\'espace DiverCity', error)
+          console.error("Erreur lors du chargement de l'espace DiverCity", error)
         }
         next()
       }
@@ -180,7 +180,7 @@ const router = createRouter({
           try {
             await spacesStore.getMainSpace()
           } catch (error) {
-            console.error('Erreur lors du chargement de l\'espace DiverCity', error)
+            console.error("Erreur lors du chargement de l'espace DiverCity", error)
           }
         }
         next()
@@ -200,7 +200,7 @@ const router = createRouter({
           try {
             await spacesStore.getMainSpace()
           } catch (error) {
-            console.error('Erreur lors du chargement de l\'espace DiverCity', error)
+            console.error("Erreur lors du chargement de l'espace DiverCity", error)
           }
         }
         next()
@@ -307,7 +307,8 @@ const router = createRouter({
         {
           name: 'adminDiverCitySpace',
           path: i18n.t('routes.divercitySpace'),
-          component: () => import('@/views/admin/components/admin-divercity/SpaceManagementPanel.vue')
+          component: () =>
+            import('@/views/admin/components/admin-divercity/SpaceManagementPanel.vue')
         },
         {
           name: 'adminDiverCityBookings',
@@ -317,17 +318,20 @@ const router = createRouter({
         {
           name: 'adminDiverCityHighlights',
           path: i18n.t('routes.adminDivercityHighlights'),
-          component: () => import('@/views/admin/components/admin-divercity/DiverCityHighlightsAdminPanel.vue')
+          component: () =>
+            import('@/views/admin/components/admin-divercity/DiverCityHighlightsAdminPanel.vue')
         },
         {
           name: 'adminDiverCityKpis',
           path: i18n.t('routes.adminDivercityKpis'),
-          component: () => import('@/views/admin/components/admin-divercity/KpisManagementPanel.vue')
+          component: () =>
+            import('@/views/admin/components/admin-divercity/KpisManagementPanel.vue')
         },
         {
           name: 'adminDiverCityBlockedPeriods',
           path: i18n.t('routes.adminDivercityBlockedPeriods'),
-          component: () => import('@/views/admin/components/admin-divercity/BlockedPeriodsPanel.vue')
+          component: () =>
+            import('@/views/admin/components/admin-divercity/BlockedPeriodsPanel.vue')
         },
         {
           name: 'adminStats',
@@ -441,7 +445,6 @@ declare global {
   }
 }
 // Add manual goat counter analytics for SPA https://www.goatcounter.com/help/spa
-// @ts-ignore
 if (import.meta.env.VITE_GOAT_COUNTER_NAMESPACE != null) {
   router.afterEach((to) => {
     if (window.goatcounter && typeof window.goatcounter.count === 'function') {

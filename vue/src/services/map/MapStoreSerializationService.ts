@@ -15,10 +15,7 @@ export class MapStoreSerializationService {
       stateToSave.layers.actors = store.actorSubLayers
         .filter((l: Layer) => l.isShown)
         .map((l: Layer) => l.id) as number[]
-    if (store.resourceLayer?.isShown)
-      stateToSave.layers.resources = store.resourceSubLayers
-        .filter((l: Layer) => l.isShown)
-        .map((l: Layer) => l.id) as number[]
+    // Pas de couche « ressources » sur Ma carte pour l'instant (cf. AppLayersService.setPlatformDataLayers)
     if (store.projectLayer?.isShown)
       stateToSave.layers.projects = store.projectSubLayers
         .filter((l: Layer) => l.isShown)

@@ -69,7 +69,6 @@ import LoginButton from './LoginButton.vue'
 
 const appStore = useApplicationStore()
 const showMobileMenu = ref(false)
-const whatsappLink = `https://wa.me/${'+237652266618'.replace(/\D/g, '')}`
 </script>
 
 <style lang="scss">

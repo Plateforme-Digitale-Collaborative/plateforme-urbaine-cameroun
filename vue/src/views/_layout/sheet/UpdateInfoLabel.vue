@@ -17,7 +17,8 @@ defineProps<{
 </script>
 
 <style lang="scss">
-.UpdateInfoLabel, .UpdateInfoLabel.show-sm {
+.UpdateInfoLabel,
+.UpdateInfoLabel.show-sm {
   display: flex;
   flex-flow: row wrap;
   gap: 0.25rem;

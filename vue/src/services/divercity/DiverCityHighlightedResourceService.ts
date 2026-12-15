@@ -13,9 +13,7 @@ export class DiverCityHighlightedResourceService {
   }
 
   static async getAll(): Promise<HighlightedResource[]> {
-    return apiClient
-      .get('/api/highlighted_resources')
-      .then((r) => r.data['hydra:member'])
+    return apiClient.get('/api/highlighted_resources').then((r) => r.data['hydra:member'])
   }
 
   static async getMainHighlights(): Promise<HighlightedResource[]> {
@@ -23,5 +21,4 @@ export class DiverCityHighlightedResourceService {
       .get('/api/divercity/highlighted_resources/main', { params: { isHighlighted: true } })
       .then((r) => r.data['hydra:member'] ?? r.data)
   }
-
 }

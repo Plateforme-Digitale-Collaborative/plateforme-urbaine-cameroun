@@ -42,8 +42,12 @@
   </div>
 
   <div class="LoadedImages__ctn mt-3">
-    <template v-if="existingImages && existingImages.length > 0">
-      <div v-for="(existingImage, index) in existingImages" :key="index" class="position-relative">
+    <template v-if="localExistingImages.length > 0">
+      <div
+        v-for="(existingImage, index) in localExistingImages"
+        :key="index"
+        class="position-relative"
+      >
         <div @click="removeExistingImage(index)" class="LoadedImages__closer">X</div>
         <img
           loading="lazy"
@@ -74,7 +78,7 @@ import type { ContentImageFromUserFile } from '@/models/interfaces/ContentImage'
 import type { BaseMediaObject } from '@/models/interfaces/object/MediaObject'
 import { FileObject } from '@/services/files/FileObject'
 import { InputImageValidator } from '@/services/files/InputImageValidator'
-import { type Ref, ref } from 'vue'
+import { type Ref, ref, watch } from 'vue'
 
 const props = defineProps({
   existingImages: {
@@ -91,9 +95,20 @@ const props = defineProps({
   }
 })
 
+// Copie locale : on ne modifie jamais la prop, le parent reçoit la liste à jour via 'updateFiles'
+const localExistingImages: Ref<(BaseMediaObject | string | FileObject)[]> = ref([])
+watch(
+  () => props.existingImages,
+  (images) => {
+    localExistingImages.value = [...(images ?? [])]
+  },
+  { immediate: true }
+)
+
 const newExternalImageUrl = ref('')
 const addNewExternalImage = () => {
-  props.existingImages.push(newExternalImageUrl.value)
+  if (!newExternalImageUrl.value.trim()) return
+  localExistingImages.value.push(newExternalImageUrl.value.trim())
   newExternalImageUrl.value = ''
   emitChange()
 }
@@ -155,12 +170,15 @@ const removeLoadedFile = (index: number) => {
   emitChange()
 }
 const removeExistingImage = (index: number) => {
-  props.existingImages.splice(index, 1)
+  localExistingImages.value.splice(index, 1)
   emitChange()
 }
 
 const emitChange = () => {
-  emit('updateFiles', { existingImages: props.existingImages, selectedFiles: selectedFiles.value })
+  emit('updateFiles', {
+    existingImages: [...localExistingImages.value],
+    selectedFiles: selectedFiles.value
+  })
 }
 </script>
 

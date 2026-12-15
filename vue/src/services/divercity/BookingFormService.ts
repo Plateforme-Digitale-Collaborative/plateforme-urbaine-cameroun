@@ -54,7 +54,9 @@ export class BookingFormService {
       email: useField<string>('email', '', { validateOnValueUpdate: false }),
       phone: useField<string>('phone', '', { validateOnValueUpdate: false }),
       title: useField<string>('title', '', { validateOnValueUpdate: false }),
-      eventActivityType: useField<string | null>('eventActivityType', '', { validateOnValueUpdate: false }),
+      eventActivityType: useField<string | null>('eventActivityType', '', {
+        validateOnValueUpdate: false
+      }),
       agenda: useField<File | null>('agenda', '', { validateOnValueUpdate: false }),
       resourceDocument: useField<File[] | null>('resourceDocument', '', {
         validateOnValueUpdate: false

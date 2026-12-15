@@ -56,7 +56,11 @@ async function confirmCancel() {
     addNotification(i18n.t('divercity.myBookings.cancelSuccess'), NotificationType.SUCCESS)
     emit('cancelled')
   } catch (error) {
-    addNotification(i18n.t('divercity.myBookings.cancelError'), NotificationType.ERROR, error as string)
+    addNotification(
+      i18n.t('divercity.myBookings.cancelError'),
+      NotificationType.ERROR,
+      error as string
+    )
   }
   isSubmitting.value = false
 }

@@ -1,5 +1,11 @@
 <template>
-  <InfoCard class="GenericInfoCard" :class="{ 'GenericInfoCard--static': disableHoverEffect }" :to="to" :href="href" :target="href ? '_blank' : undefined">
+  <InfoCard
+    class="GenericInfoCard"
+    :class="{ 'GenericInfoCard--static': disableHoverEffect }"
+    :to="to"
+    :href="href"
+    :target="href ? '_blank' : undefined"
+  >
     <template #content>
       <div class="GenericInfoCard__imgCtn">
         <img
@@ -35,14 +41,8 @@
           :additionnal-path="additionnalPath as string"
           :external-link="sharedLinkIsExternalToPlatform"
         />
-        <DiverCityHighlightButton
-          v-if="highlightMode === 'divercity'"
-          :resource-id="id"
-        />
-        <HighlightButton
-          v-else-if="highlightMode === 'default'"
-          :item-id="id"
-        />
+        <DiverCityHighlightButton v-if="highlightMode === 'divercity'" :resource-id="id" />
+        <HighlightButton v-else-if="highlightMode === 'default'" :item-id="id" />
         <LikeButton :id="id" />
         <v-btn
           class="GenericInfoCard__editBtn"

@@ -25,10 +25,10 @@
 </template>
 
 <script setup lang="ts">
-import type { FileObject as FileObjectType } from '@/models/interfaces/object/FileObject';
-import type { MediaObject } from '@/models/interfaces/object/MediaObject';
-import { FileObject } from '@/services/files/FileObject';
-import { ref } from 'vue';
+import type { FileObject as FileObjectType } from '@/models/interfaces/object/FileObject'
+import type { MediaObject } from '@/models/interfaces/object/MediaObject'
+import { FileObject } from '@/services/files/FileObject'
+import { ref } from 'vue'
 
 withDefaults(
   defineProps<{

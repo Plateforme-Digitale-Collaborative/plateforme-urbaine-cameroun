@@ -5,7 +5,7 @@
 </template>
 
 <script setup lang="ts">
-import Chip from '@/components/content/Chip.vue';
+import Chip from '@/components/content/Chip.vue'
 
 defineProps<{
   items: string[]

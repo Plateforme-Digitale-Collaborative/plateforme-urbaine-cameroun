@@ -18,10 +18,10 @@
 </template>
 
 <script setup lang="ts">
-import type { Actor } from '@/models/interfaces/Actor';
-import type { Project } from '@/models/interfaces/Project';
-import { ref } from 'vue';
-import AdminBoundariesMap from './AdminBoundariesMap.vue';
+import type { Actor } from '@/models/interfaces/Actor'
+import type { Project } from '@/models/interfaces/Project'
+import { ref } from 'vue'
+import AdminBoundariesMap from './AdminBoundariesMap.vue'
 
 defineProps<{
   entity: Project | Actor

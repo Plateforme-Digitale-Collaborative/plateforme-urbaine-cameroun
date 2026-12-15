@@ -15,7 +15,8 @@ import type { Project } from './Project'
 import type { SymfonyRelation } from './SymfonyRelation'
 
 export interface Actor
-  extends SymfonyRelation,
+  extends
+    SymfonyRelation,
     Timestampable,
     Validateable,
     Blameable,

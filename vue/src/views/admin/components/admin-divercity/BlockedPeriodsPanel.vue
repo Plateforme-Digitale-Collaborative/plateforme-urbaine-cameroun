@@ -10,9 +10,11 @@
 
       <div class="BlockedPeriodsPanel__form">
         <h3>{{ $t('divercity.blockedPeriods.addTitle') }}</h3>
-        
+
         <div class="Form__fieldCtn">
-          <label class="Form__label required">{{ $t('divercity.blockedPeriods.fields.date') }}</label>
+          <label class="Form__label required">{{
+            $t('divercity.blockedPeriods.fields.date')
+          }}</label>
           <v-text-field type="date" density="compact" variant="outlined" v-model="form.date" />
         </div>
 
@@ -53,32 +55,48 @@
           </p>
           <v-radio-group v-model="form.recurrenceEndMode" inline density="compact" hide-details>
             <v-radio :label="$t('divercity.blockedPeriods.recurrence.untilDate')" value="date" />
-            <v-radio :label="$t('divercity.blockedPeriods.recurrence.occurrenceCount')" value="count" />
+            <v-radio
+              :label="$t('divercity.blockedPeriods.recurrence.occurrenceCount')"
+              value="count"
+            />
           </v-radio-group>
           <v-text-field
             v-if="form.recurrenceEndMode === 'date'"
-            type="date" density="compact" variant="outlined"
+            type="date"
+            density="compact"
+            variant="outlined"
             v-model="form.recurrenceEndDate"
             :label="$t('divercity.blockedPeriods.recurrence.untilDate')"
           />
           <v-text-field
             v-else
-            type="number" density="compact" variant="outlined"
+            type="number"
+            density="compact"
+            variant="outlined"
             v-model.number="form.recurrenceCount"
-            :min="1" :max="MAX_RECURRENCE_OCCURRENCES"
+            :min="1"
+            :max="MAX_RECURRENCE_OCCURRENCES"
             :label="$t('divercity.blockedPeriods.recurrence.occurrenceCount')"
           />
         </template>
 
         <v-alert
           v-if="form.isRecurring && recurrenceConflictDates.length"
-          type="warning" variant="tonal" density="compact"
+          type="warning"
+          variant="tonal"
+          density="compact"
         >
-          {{ $t('divercity.blockedPeriods.recurrence.conflictWarning', { dates: recurrenceConflictDates.join(', ') }) }}
+          {{
+            $t('divercity.blockedPeriods.recurrence.conflictWarning', {
+              dates: recurrenceConflictDates.join(', ')
+            })
+          }}
         </v-alert>
         <v-alert
           v-else-if="!form.isRecurring && bookingConflict"
-          type="warning" variant="tonal" density="compact"
+          type="warning"
+          variant="tonal"
+          density="compact"
         >
           {{ $t('divercity.blockedPeriods.errors.bookingConflict') }}
         </v-alert>
@@ -89,7 +107,10 @@
         <v-btn
           color="main-red"
           :loading="isSubmitting"
-          :disabled="(form.isRecurring ? recurrenceConflictDates.length > 0 : bookingConflict) || isLoadingDayAvailability"
+          :disabled="
+            (form.isRecurring ? recurrenceConflictDates.length > 0 : bookingConflict) ||
+            isLoadingDayAvailability
+          "
           @click="submit"
         >
           {{ $t('divercity.blockedPeriods.submit') }}
@@ -101,7 +122,9 @@
 
     <div class="BlockedPeriodsPanel__listHeader">
       <p class="BlockedPeriodsPanel__listTitle" v-if="selectedDate">
-        {{ $t('divercity.blockedPeriods.filteredBy', { date: formatDate(toISODate(selectedDate)) }) }}
+        {{
+          $t('divercity.blockedPeriods.filteredBy', { date: formatDate(toISODate(selectedDate)) })
+        }}
       </p>
       <v-btn v-if="selectedDate" variant="text" size="small" @click="clearDateFilter">
         {{ $t('divercity.blockedPeriods.clearFilter') }}
@@ -109,15 +132,23 @@
     </div>
 
     <ul class="BlockedPeriodsPanel__list">
-      <li v-for="period in filteredBlockedPeriods" :key="period.id" class="BlockedPeriodsPanel__listItem">
+      <li
+        v-for="period in filteredBlockedPeriods"
+        :key="period.id"
+        class="BlockedPeriodsPanel__listItem"
+      >
         <span class="BlockedPeriodsPanel__listDate">{{ formatDate(period.date) }}</span>
         <span>{{ period.startTime }} - {{ period.endTime }}</span>
-        <span v-if="period.reason" class="BlockedPeriodsPanel__listReason">{{ period.reason }}</span>
+        <span v-if="period.reason" class="BlockedPeriodsPanel__listReason">{{
+          period.reason
+        }}</span>
         <span v-if="period.recurrenceGroupId" class="BlockedPeriodsPanel__seriesTag">
           {{ $t('divercity.blockedPeriods.recurrence.seriesTag') }}
         </span>
         <v-btn
-          variant="text" density="comfortable" size="small"
+          variant="text"
+          density="comfortable"
+          size="small"
           :loading="deletingId === period.id"
           @click="unblock(period.id)"
         >
@@ -125,7 +156,10 @@
         </v-btn>
         <v-btn
           v-if="period.recurrenceGroupId"
-          variant="text" density="comfortable" size="small" color="main-red"
+          variant="text"
+          density="comfortable"
+          size="small"
+          color="main-red"
           :loading="unblockingSeriesId === period.recurrenceGroupId"
           @click="unblockWholeSeries(period.recurrenceGroupId)"
         >
@@ -187,7 +221,11 @@ watch(
     if (!newDate || !space.value) return
     isLoadingDayAvailability.value = true
     try {
-      dayAvailability.value = await SpacesService.getSpaceAvailability(space.value.id, newDate, newDate)
+      dayAvailability.value = await SpacesService.getSpaceAvailability(
+        space.value.id,
+        newDate,
+        newDate
+      )
     } finally {
       isLoadingDayAvailability.value = false
     }
@@ -234,7 +272,11 @@ const bookingConflict = computed(() => {
 })
 
 function formatDate(date: string): string {
-  return new Date(date).toLocaleDateString('fr-FR', { weekday: 'short', day: 'numeric', month: 'long' })
+  return new Date(date).toLocaleDateString('fr-FR', {
+    weekday: 'short',
+    day: 'numeric',
+    month: 'long'
+  })
 }
 
 function toISODate(date: Date): string {
@@ -283,7 +325,10 @@ async function checkRecurrenceConflicts() {
   for (const date of recurrenceDates.value) {
     const dayAvail = await SpacesService.getSpaceAvailability(space.value.id, date, date)
     const hasConflict = dayAvail.some(
-      (slot) => slot.type === 'booking' && form.value.startTime < slot.endTime && slot.startTime < form.value.endTime
+      (slot) =>
+        slot.type === 'booking' &&
+        form.value.startTime < slot.endTime &&
+        slot.startTime < form.value.endTime
     )
     if (hasConflict) conflicts.push(date)
   }
@@ -321,7 +366,11 @@ async function unblock(id: string) {
     await blockedPeriodsStore.unblockBlockedPeriod(id)
     addNotification(i18n.t('divercity.blockedPeriods.unblockSuccess'), NotificationType.SUCCESS)
   } catch (error) {
-    addNotification(i18n.t('divercity.blockedPeriods.unblockError'), NotificationType.ERROR, error as string)
+    addNotification(
+      i18n.t('divercity.blockedPeriods.unblockError'),
+      NotificationType.ERROR,
+      error as string
+    )
   }
   deletingId.value = null
 }
@@ -330,9 +379,16 @@ async function unblockWholeSeries(recurrenceGroupId: string) {
   unblockingSeriesId.value = recurrenceGroupId
   try {
     await blockedPeriodsStore.unblockSeries(recurrenceGroupId)
-    addNotification(i18n.t('divercity.blockedPeriods.unblockSeriesSuccess'), NotificationType.SUCCESS)
+    addNotification(
+      i18n.t('divercity.blockedPeriods.unblockSeriesSuccess'),
+      NotificationType.SUCCESS
+    )
   } catch (error) {
-    addNotification(i18n.t('divercity.blockedPeriods.unblockSeriesError'), NotificationType.ERROR, error as string)
+    addNotification(
+      i18n.t('divercity.blockedPeriods.unblockSeriesError'),
+      NotificationType.ERROR,
+      error as string
+    )
   }
   unblockingSeriesId.value = null
 }
@@ -398,7 +454,11 @@ async function submit() {
     resetForm()
     addNotification(i18n.t('divercity.blockedPeriods.submitSuccess'), NotificationType.SUCCESS)
   } catch (error) {
-    addNotification(i18n.t('divercity.blockedPeriods.submitError'), NotificationType.ERROR, error as string)
+    addNotification(
+      i18n.t('divercity.blockedPeriods.submitError'),
+      NotificationType.ERROR,
+      error as string
+    )
   }
   isSubmitting.value = false
 }
@@ -409,14 +469,17 @@ async function submit() {
   padding: 2rem;
   background: white;
 
-  &__title { font-size: $font-size-h3; margin-bottom: 1.5rem; }
-  &__layout { 
-    display: grid; 
-    grid-template-columns: minmax(18rem, 22rem) 1fr; 
-    gap: 2rem; 
-    align-items: start; 
+  &__title {
+    font-size: $font-size-h3;
+    margin-bottom: 1.5rem;
   }
-  
+  &__layout {
+    display: grid;
+    grid-template-columns: minmax(18rem, 22rem) 1fr;
+    gap: 2rem;
+    align-items: start;
+  }
+
   &__form {
     display: flex;
     flex-flow: column nowrap;
@@ -425,9 +488,9 @@ async function submit() {
     z-index: 1;
 
     /* Alignement et placement propre de l'icône calendrier native Vuetify/HTML */
-    :deep(input[type="date"]) {
+    :deep(input[type='date']) {
       position: relative;
-      
+
       &::-webkit-calendar-picker-indicator {
         position: absolute;
         right: 12px;
@@ -441,7 +504,7 @@ async function submit() {
   &__calendarCtn {
     position: relative;
     z-index: 0;
-    --vc-accent-600: #F97316;
+    --vc-accent-600: #f97316;
     --vc-font-family: inherit;
     width: 100%;
   }
@@ -457,49 +520,70 @@ async function submit() {
     }
   }
 
-  &__recurrenceInfo { font-size: $font-size-sm; color: rgb(var(--v-theme-main-grey-dark)); margin: 0; }
-  
+  &__recurrenceInfo {
+    font-size: $font-size-sm;
+    color: rgb(var(--v-theme-main-grey-dark));
+    margin: 0;
+  }
+
   &__listHeader {
     display: flex;
     align-items: center;
     justify-content: space-between;
     margin-bottom: 1rem;
   }
-  
+
   &__listTitle {
     font-weight: 700;
     font-size: $font-size-sm;
   }
 
-  &__list { display: flex; flex-flow: column nowrap; gap: 0.5rem; padding: 0; list-style: none; }
-  
+  &__list {
+    display: flex;
+    flex-flow: column nowrap;
+    gap: 0.5rem;
+    padding: 0;
+    list-style: none;
+  }
+
   &__listItem {
-    display: flex; 
-    align-items: center; 
-    gap: 1rem; 
+    display: flex;
+    align-items: center;
+    gap: 1rem;
     padding: 0.5rem 0.75rem;
-    border-left: 3px solid #F97316;
+    border-left: 3px solid #f97316;
     background: rgba(249, 115, 22, 0.08);
     flex-wrap: wrap;
     border-radius: 0 $dim-radius $dim-radius 0;
   }
 
-  &__listDate { font-weight: 700; min-width: 9rem; }
-  &__listReason { color: rgb(var(--v-theme-main-grey-dark)); flex: 1; }
-  
+  &__listDate {
+    font-weight: 700;
+    min-width: 9rem;
+  }
+  &__listReason {
+    color: rgb(var(--v-theme-main-grey-dark));
+    flex: 1;
+  }
+
   &__seriesTag {
     font-size: $font-size-xs;
     font-weight: 700;
-    color: #F97316;
+    color: #f97316;
     background: rgba(249, 115, 22, 0.15);
     border-radius: 1rem;
     padding: 0.15rem 0.6rem;
   }
 
-  &__empty { color: rgb(var(--v-theme-main-grey)); font-size: $font-size-sm; }
+  &__empty {
+    color: rgb(var(--v-theme-main-grey));
+    font-size: $font-size-sm;
+  }
 }
 
 @media (max-width: $bp-xl) {
-  .BlockedPeriodsPanel__layout { grid-template-columns: 1fr; }
+  .BlockedPeriodsPanel__layout {
+    grid-template-columns: 1fr;
+  }
 }
 </style>

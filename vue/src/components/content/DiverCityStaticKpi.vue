@@ -21,7 +21,7 @@ withDefaults(
     icon?: string
   }>(),
   {
-    icon: '$chartBar',
+    icon: '$chartBar'
   }
 )
 </script>

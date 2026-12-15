@@ -50,7 +50,6 @@ import type { PublicBooking } from '@/models/interfaces/divercity/Booking'
 import { localizeDate } from '@/services/utils/UtilsService'
 import { computed } from 'vue'
 
-
 const props = withDefaults(
   defineProps<{
     booking: PublicBooking

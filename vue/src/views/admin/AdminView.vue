@@ -17,7 +17,6 @@
 </template>
 <script setup lang="ts">
 import PageBanner from '@/components/banners/PageBanner.vue'
-import { UserRoles } from '@/models/enums/auth/UserRoles'
 import { useActorsStore } from '@/stores/actorsStore'
 import { useAdminStore } from '@/stores/adminStore'
 import { useApplicationStore } from '@/stores/applicationStore'
@@ -48,8 +47,6 @@ const spacesStore = useSpacesStore()
 const bookingsStore = useBookingsStore()
 const blockedPeriodsStore = useBlockedPeriodsStore()
 
-
-
 onMounted(async () => {
   // Un SpaceAdmin pur (sans ROLE_ADMIN) n'a besoin que des données DiverCity :
   // on évite de charger tout le reste inutilement (acteurs, projets, cartes, etc.)
@@ -75,7 +72,6 @@ onMounted(async () => {
     }
   }
 
-  
   applicationStore.isLoading = false
 })
 </script>

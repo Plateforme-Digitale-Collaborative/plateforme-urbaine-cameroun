@@ -214,8 +214,6 @@ const bookingsStore = useBookingsStore()
 const userStore = useUserStore()
 const router = useRouter()
 
-
-
 watch(
   () => adminStore.selectedAdminPanel,
   () => {

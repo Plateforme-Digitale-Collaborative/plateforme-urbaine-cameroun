@@ -6,8 +6,8 @@
 </template>
 
 <script setup lang="ts">
-import ShareMenu from '@/components/global/ShareMenu.vue';
-import { i18n } from '@/plugins/i18n';
+import ShareMenu from '@/components/global/ShareMenu.vue'
+import { i18n } from '@/plugins/i18n'
 const props = withDefaults(
   defineProps<{
     additionnalPath: string

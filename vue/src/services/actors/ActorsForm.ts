@@ -63,7 +63,7 @@ export class ActorsFormService {
       contactPosition: useField('contactPosition', '', { validateOnValueUpdate: false }),
       website: useField('website', '', { validateOnValueUpdate: false }),
       email: useField('email', '', { validateOnValueUpdate: false }),
-      phone: useField('phone', '', { validateOnValueUpdate: false }),
+      phone: useField<string>('phone', '', { validateOnValueUpdate: false }),
       banoc: useField('banoc', '', { validateOnValueUpdate: false }),
       banocUrl: useField('banocUrl', '', { validateOnValueUpdate: false })
     }

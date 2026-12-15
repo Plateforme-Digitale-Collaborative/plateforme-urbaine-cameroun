@@ -28,6 +28,9 @@ export class AtlasMapService {
     this.mapStore = mapStore
     this.atlasStore = atlasStore
     await this.atlasStore.getAll()
+    // Repart d'une liste vide : les entrées d'une précédente initialisation ne doivent pas
+    // être réutilisées par le partage d'état entre atlas (voir setAtlasLayers)
+    this.mapStore.atlasMaps.splice(0, this.mapStore.atlasMaps.length)
     for (const atlas of this.atlasStore.atlasList) {
       const atlasLayers = await this.setAtlasLayers(atlas)
       this.mapStore.atlasMaps.push(...atlasLayers)
@@ -38,6 +41,25 @@ export class AtlasMapService {
     const atlasMaps: AtlasMap[] = []
 
     for (const map of atlas.maps) {
+      // Une même carte QGIS peut appartenir à plusieurs atlas (Observatoire et Catalogue).
+      // Elle n'a alors qu'UNE source sur la carte Maplibre (identifiée par l'IRI de la carte) :
+      // les entrées partagent donc le même état d'affichage (mainLayer et subLayers),
+      // pour que cocher la carte dans un atlas soit visible depuis l'autre.
+      const sharedAtlasMap =
+        this.mapStore?.atlasMaps.find((x) => x.id === map['@id']) ??
+        atlasMaps.find((x) => x.id === map['@id'])
+      if (sharedAtlasMap) {
+        atlasMaps.push({
+          id: map['@id'],
+          mainLayer: sharedAtlasMap.mainLayer,
+          subLayers: sharedAtlasMap.subLayers,
+          qgisProjectName: map.qgisProject.name,
+          atlasId: atlas['@id'],
+          needsToBeVisualiseAsPlainImageInsteadOfWMS: map.needsToBeVisualiseAsPlainImageInsteadOfWMS
+        })
+        continue
+      }
+
       let isMainLayerShown = false
       const activeSubLayers: string[] = []
 
@@ -120,55 +142,55 @@ export class AtlasMapService {
     qgismapId: string,
     alreadyAddedImageSources: string[]
   ) {
-    if (map) {
-      for (const atlasMap of atlasMaps) {
-        if (atlasMap.id !== qgismapId) continue
+    if (!map) return
+    // Les entrées d'une même carte QGIS (présente dans plusieurs atlas) partagent le même état
+    // et la même source Maplibre : on ne traite donc qu'une seule entrée.
+    const atlasMap = atlasMaps.find((x) => x.id === qgismapId)
+    if (!atlasMap) return
 
-        const source = atlasMap.id
-        let keepSource = true
-        const refreshSource = atlasMap.needsToBeVisualiseAsPlainImageInsteadOfWMS
-        const sourceExists = map.getSource(source)
-        const layersToAdd = []
+    const source = atlasMap.id
+    let keepSource = true
+    const refreshSource = atlasMap.needsToBeVisualiseAsPlainImageInsteadOfWMS
+    const sourceExists = map.getSource(source)
+    const layersToAdd = []
 
-        if (atlasMap.mainLayer.isShown || atlasMap.subLayers.some((layer) => layer.isShown)) {
-          layersToAdd.push(
-            ...atlasMap.subLayers.filter((layer) => layer.isShown).map((layer) => layer.name)
-          )
-        } else {
-          if (atlasMap.needsToBeVisualiseAsPlainImageInsteadOfWMS) {
-            keepSource = false
-          }
-        }
+    if (atlasMap.mainLayer.isShown || atlasMap.subLayers.some((layer) => layer.isShown)) {
+      layersToAdd.push(
+        ...atlasMap.subLayers.filter((layer) => layer.isShown).map((layer) => layer.name)
+      )
+    } else {
+      if (atlasMap.needsToBeVisualiseAsPlainImageInsteadOfWMS) {
+        keepSource = false
+      }
+    }
 
-        if (!keepSource) {
-          QgisMapMaplibreService.removeSourceAndLayers(map, source)
-          return
-        }
-        if (refreshSource && keepSource && sourceExists) {
-          QgisMapMaplibreService.updateMapImageSourceCoordinates(
-            map,
-            source,
-            atlasMap.qgisProjectName,
-            layersToAdd
-          )
-        } else {
-          if (atlasMap.needsToBeVisualiseAsPlainImageInsteadOfWMS) {
-            QgisMapMaplibreService.addImageSourceAndLayers(
-              map,
-              source,
-              atlasMap.qgisProjectName,
-              layersToAdd,
-              !alreadyAddedImageSources.includes(source)
-            )
-          } else {
-            QgisMapMaplibreService.addWMSSourceAndLayer(
-              map,
-              source,
-              atlasMap.qgisProjectName,
-              layersToAdd
-            )
-          }
-        }
+    if (!keepSource) {
+      QgisMapMaplibreService.removeSourceAndLayers(map, source)
+      return
+    }
+    if (refreshSource && keepSource && sourceExists) {
+      QgisMapMaplibreService.updateMapImageSourceCoordinates(
+        map,
+        source,
+        atlasMap.qgisProjectName,
+        layersToAdd
+      )
+    } else {
+      if (atlasMap.needsToBeVisualiseAsPlainImageInsteadOfWMS) {
+        QgisMapMaplibreService.addImageSourceAndLayers(
+          map,
+          source,
+          atlasMap.qgisProjectName,
+          layersToAdd,
+          !alreadyAddedImageSources.includes(source)
+        )
+      } else {
+        QgisMapMaplibreService.addWMSSourceAndLayer(
+          map,
+          source,
+          atlasMap.qgisProjectName,
+          layersToAdd
+        )
       }
     }
   }

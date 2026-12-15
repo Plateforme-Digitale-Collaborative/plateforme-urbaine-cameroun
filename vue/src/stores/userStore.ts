@@ -52,11 +52,11 @@ export const useUserStore = defineStore(StoresList.USER, () => {
   const userHasManagedActors = computed(() => managedActors.value.length > 0)
   /** Accepte un acteur complet ({ id }), une référence API ({ '@id': '/api/actors/{id}' }) ou un IRI. */
   const actorIdOf = (actor?: ActorRef): string | undefined =>
-    typeof actor === 'string' ? actor.split('/').pop() : (actor?.id ?? actor?.['@id']?.split('/').pop())
+    typeof actor === 'string'
+      ? actor.split('/').pop()
+      : (actor?.id ?? actor?.['@id']?.split('/').pop())
   /** Rôle de l'utilisateur sur cet acteur, ou null s'il n'en est ni point focal ni administrateur de page. */
-  const userActorRole = (
-    actor?: ActorRef
-  ): ActorAssignmentRole | null => {
+  const userActorRole = (actor?: ActorRef): ActorAssignmentRole | null => {
     const id = actorIdOf(actor)
     if (!id || !userIsLogged.value) return null
     return managedActors.value.find((managed) => managed.actorId === id)?.role ?? null
@@ -66,11 +66,9 @@ export const useUserStore = defineStore(StoresList.USER, () => {
   const userIsPageAdminOf = (actor?: ActorRef) =>
     userActorRole(actor) === ActorAssignmentRole.PAGE_ADMIN
   /** Peut agir sur la page de cet acteur (les modifications d'un administrateur de page passent par validation). */
-  const userManagesActor = (actor?: ActorRef) =>
-    userActorRole(actor) !== null
+  const userManagesActor = (actor?: ActorRef) => userActorRole(actor) !== null
   /** Peut valider les modifications / nommer les administrateurs de page de cet acteur. */
-  const userCanValidateFor = (actor?: ActorRef) =>
-    userIsAdmin() || userIsFocalPointOf(actor)
+  const userCanValidateFor = (actor?: ActorRef) => userIsAdmin() || userIsFocalPointOf(actor)
 
   const signIn = async (values: SignInValues, hideDialog = true) => {
     errorWhileSignInOrSignUp.value = false
@@ -179,7 +177,8 @@ export const useUserStore = defineStore(StoresList.USER, () => {
     await UserService.patchUser(values as User, currentUser.value!.id)
     setCurrentUser()
 
-    const isClosingBecomeMemberRolesDialog = route.query.dialog === DialogKey.AUTH_BECOME_MEMBER_ROLES
+    const isClosingBecomeMemberRolesDialog =
+      route.query.dialog === DialogKey.AUTH_BECOME_MEMBER_ROLES
     const redirectTo = route.query.redirect as string | undefined
     if (isClosingBecomeMemberRolesDialog && redirectTo) {
       return router.replace({

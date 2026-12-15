@@ -15,7 +15,7 @@
   </div>
 </template>
 <script setup lang="ts">
-import type { RouteLocationAsRelativeGeneric } from 'vue-router';
+import type { RouteLocationAsRelativeGeneric } from 'vue-router'
 
 defineProps<{
   text: string

@@ -13,7 +13,7 @@
 </template>
 
 <script setup lang="ts">
-import BasicCard from '@/components/global/BasicCard.vue';
+import BasicCard from '@/components/global/BasicCard.vue'
 
 defineProps<{
   email: string

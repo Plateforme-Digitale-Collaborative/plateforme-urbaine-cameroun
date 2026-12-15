@@ -12,14 +12,14 @@
 </template>
 
 <script setup lang="ts">
-import type Basemap from '@/models/interfaces/map/Basemap';
+import type Basemap from '@/models/interfaces/map/Basemap'
 
 const basemap = defineModel<Basemap | null>({
-  default: {
+  default: () => ({
     id: 'openstreetmap',
     name: 'OpenStreetMap',
     style: 'https://api.maptiler.com/maps/streets-v2/style.json'
-  }
+  })
 })
 
 const basemaps: Basemap[] = [

@@ -21,7 +21,9 @@
               <v-chip
                 size="small"
                 variant="tonal"
-                :color="assignment.role === ActorAssignmentRole.FOCAL_POINT ? 'main-red' : 'main-blue'"
+                :color="
+                  assignment.role === ActorAssignmentRole.FOCAL_POINT ? 'main-red' : 'main-blue'
+                "
               >
                 {{ $t('actorTeam.role.' + assignment.role) }}
               </v-chip>

@@ -63,7 +63,10 @@
           {{ $t('actorTeam.team.assignFocalPoint') }}
         </v-btn>
       </div>
-      <p class="text-caption text-medium-emphasis mt-2" v-if="!userStore.userIsAdmin() && canValidate">
+      <p
+        class="text-caption text-medium-emphasis mt-2"
+        v-if="!userStore.userIsAdmin() && canValidate"
+      >
         {{ $t('actorTeam.team.focalPointAdminOnly') }}
       </p>
     </section>
@@ -143,7 +146,9 @@
             density="compact"
             class="mb-4"
           >
-            {{ $t('actorTeam.team.currentFocalPoint', { name: teamStore.focalPoint.userFullName }) }}
+            {{
+              $t('actorTeam.team.currentFocalPoint', { name: teamStore.focalPoint.userFullName })
+            }}
             — {{ $t('actorTeam.team.replaceWarning') }}
           </v-alert>
           <AssignableUserPicker
@@ -155,7 +160,9 @@
         </v-card-text>
         <v-card-actions>
           <v-spacer />
-          <v-btn variant="text" @click="focalDialog = false">{{ $t('actorTeam.team.cancel') }}</v-btn>
+          <v-btn variant="text" @click="focalDialog = false">{{
+            $t('actorTeam.team.cancel')
+          }}</v-btn>
           <v-btn
             color="main-red"
             variant="flat"
@@ -188,8 +195,15 @@
         </v-card-text>
         <v-card-actions>
           <v-spacer />
-          <v-btn variant="text" @click="removeDialog = false">{{ $t('actorTeam.team.cancel') }}</v-btn>
-          <v-btn color="main-red" variant="flat" :loading="teamStore.loading" @click="confirmRemove">
+          <v-btn variant="text" @click="removeDialog = false">{{
+            $t('actorTeam.team.cancel')
+          }}</v-btn>
+          <v-btn
+            color="main-red"
+            variant="flat"
+            :loading="teamStore.loading"
+            @click="confirmRemove"
+          >
             {{ $t('actorTeam.team.remove') }}
           </v-btn>
         </v-card-actions>

@@ -5,5 +5,4 @@ export enum NavigationTabs {
   RESOURCES,
   SERVICES,
   DIVERCITY_SPACE
-
 }

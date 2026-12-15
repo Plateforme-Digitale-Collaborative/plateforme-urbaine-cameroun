@@ -1,9 +1,6 @@
 import { NotificationType } from '@/models/enums/app/NotificationType'
 import { StoresList } from '@/models/enums/app/StoresList'
-import {
-  ActorAssignmentRole,
-  ActorChangeStatus
-} from '@/models/enums/actors/ActorTeam'
+import { ActorAssignmentRole, ActorChangeStatus } from '@/models/enums/actors/ActorTeam'
 import type {
   ActorActivityLog,
   ActorAssignment,

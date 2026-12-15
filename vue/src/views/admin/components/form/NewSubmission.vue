@@ -17,8 +17,8 @@
 </template>
 
 <script setup lang="ts">
-import type { User } from '@/models/interfaces/auth/User';
-import { localizeDate, localizeTime } from '@/services/utils/UtilsService';
+import type { User } from '@/models/interfaces/auth/User'
+import { localizeDate, localizeTime } from '@/services/utils/UtilsService'
 
 defineProps<{
   createdBy: User

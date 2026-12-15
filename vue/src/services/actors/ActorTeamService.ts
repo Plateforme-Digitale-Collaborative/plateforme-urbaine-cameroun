@@ -29,7 +29,9 @@ export class ActorTeamService {
 
   /** Recherche par nom des utilisateurs affectables à la page de l'acteur. */
   static async searchAssignableUsers(actorId: string, query: string): Promise<AssignableUser[]> {
-    return (await apiClient.get('/api/actor_assignable_users', { params: { actor: actorId, q: query } })).data
+    return (
+      await apiClient.get('/api/actor_assignable_users', { params: { actor: actorId, q: query } })
+    ).data
   }
 
   static async addAssignment(submission: ActorAssignmentSubmission): Promise<ActorAssignment> {

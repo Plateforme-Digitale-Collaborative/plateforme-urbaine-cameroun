@@ -58,10 +58,10 @@
   </div>
 </template>
 <script setup lang="ts">
-import { FormType } from '@/models/enums/app/FormType';
-import type { QgisMap } from '@/models/interfaces/QgisMap';
-import { useQgisMapStore } from '@/stores/qgisMapStore';
-import { ref, type ModelRef } from 'vue';
+import { FormType } from '@/models/enums/app/FormType'
+import type { QgisMap } from '@/models/interfaces/QgisMap'
+import { useQgisMapStore } from '@/stores/qgisMapStore'
+import { ref, type ModelRef } from 'vue'
 
 defineProps<{ map: QgisMap }>()
 const formType: ModelRef<FormType | undefined> = defineModel('formType')

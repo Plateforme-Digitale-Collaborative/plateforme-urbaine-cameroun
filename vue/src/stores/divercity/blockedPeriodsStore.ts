@@ -1,7 +1,10 @@
 import { defineStore } from 'pinia'
 import { ref } from 'vue'
 import { SpacesService } from '@/services/divercity/SpacesService'
-import type { BlockedPeriod, BlockedPeriodSubmission } from '@/models/interfaces/divercity/BlockedPeriod'
+import type {
+  BlockedPeriod,
+  BlockedPeriodSubmission
+} from '@/models/interfaces/divercity/BlockedPeriod'
 import { StoresList } from '@/models/enums/app/StoresList'
 
 export const useBlockedPeriodsStore = defineStore(StoresList.DIVERCITY_BLOCKED_PERIODS, () => {
@@ -33,10 +36,12 @@ export const useBlockedPeriodsStore = defineStore(StoresList.DIVERCITY_BLOCKED_P
 
   async function unblockSeries(recurrenceGroupId: string): Promise<void> {
     const ids = blockedPeriods.value
-        .filter((bp) => bp.recurrenceGroupId === recurrenceGroupId)
-        .map((bp) => bp.id)
+      .filter((bp) => bp.recurrenceGroupId === recurrenceGroupId)
+      .map((bp) => bp.id)
     await Promise.all(ids.map((id) => SpacesService.unblockBlockedPeriod(id)))
-    blockedPeriods.value = blockedPeriods.value.filter((bp) => bp.recurrenceGroupId !== recurrenceGroupId)
+    blockedPeriods.value = blockedPeriods.value.filter(
+      (bp) => bp.recurrenceGroupId !== recurrenceGroupId
+    )
   }
 
   return {
@@ -48,5 +53,4 @@ export const useBlockedPeriodsStore = defineStore(StoresList.DIVERCITY_BLOCKED_P
     unblockBlockedPeriod,
     unblockSeries
   }
-
 })

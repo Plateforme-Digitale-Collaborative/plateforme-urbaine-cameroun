@@ -10,11 +10,8 @@
       v-model:sub-layers="myMapStore.actorSubLayers"
       @update="refreshLayer(ItemType.ACTOR)"
     />
-    <!-- <MyMapLayerPicker
-      v-model:main-layer="myMapStore.resourceLayer"
-      v-model:sub-layers="myMapStore.resourceSubLayers"
-      @update="refreshLayer(ItemType.RESOURCE)"
-    /> -->
+    <!-- Couche « ressources » désactivée : à réactiver avec resourceLayer/resourceSubLayers dans myMapStore
+         et sa source dans AppLayersService. -->
   </div>
 </template>
 

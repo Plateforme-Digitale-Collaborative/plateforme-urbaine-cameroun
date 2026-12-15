@@ -2,18 +2,18 @@
   <v-menu :close-on-content-click="false" location="bottom end">
     <template v-slot:activator="{ props: menuProps }">
       <v-btn icon variant="text" v-bind="menuProps" class="ml-2">
-       <v-icon icon="$calendar" :color="modelValue ? 'main-blue' : undefined" />
+        <v-icon icon="$calendar" :color="modelValue ? 'main-blue' : undefined" />
       </v-btn>
     </template>
 
     <div class="BookingCalendarFilter">
       <div class="BookingCalendarFilter__header">
         <v-btn icon variant="text" size="small" @click="goToPreviousMonth">
-            <v-icon icon="$chevronLeft" />
+          <v-icon icon="$chevronLeft" />
         </v-btn>
         <span class="BookingCalendarFilter__label">{{ monthLabel }}</span>
         <v-btn icon variant="text" size="small" @click="goToNextMonth">
-            <v-icon icon="$chevronRight" />
+          <v-icon icon="$chevronRight" />
         </v-btn>
       </div>
 

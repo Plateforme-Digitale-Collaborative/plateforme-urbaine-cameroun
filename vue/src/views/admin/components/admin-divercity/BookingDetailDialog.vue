@@ -3,7 +3,12 @@
     <template #content>
       <div class="BookingDetailDialog" v-if="booking">
         <div class="BookingDetailDialog__header">
-          <v-chip :color="statusColor" variant="flat" size="large" class="BookingDetailDialog__statusChip">
+          <v-chip
+            :color="statusColor"
+            variant="flat"
+            size="large"
+            class="BookingDetailDialog__statusChip"
+          >
             <v-icon :icon="statusIcon" start size="small" />
             {{ statusLabel }}
           </v-chip>
@@ -43,20 +48,22 @@
               </div>
 
               <v-menu
-              v-if="field.truncatable"
-              location="bottom"
-              open-on-hover
-              :open-delay="150"
-              :close-delay="150"
-              max-width="360"
-              content-class="FieldCard__menu"
-            >
-              <template #activator="{ props: menuProps }">
-                <span v-bind="menuProps" class="FieldCard__value FieldCard__value--clamp">{{ field.value }}</span>
-              </template>
-              <div class="FieldCard__menuContent">{{ field.value }}</div>
-            </v-menu>
-            <span v-else class="FieldCard__value">{{ field.value }}</span>
+                v-if="field.truncatable"
+                location="bottom"
+                open-on-hover
+                :open-delay="150"
+                :close-delay="150"
+                max-width="360"
+                content-class="FieldCard__menu"
+              >
+                <template #activator="{ props: menuProps }">
+                  <span v-bind="menuProps" class="FieldCard__value FieldCard__value--clamp">{{
+                    field.value
+                  }}</span>
+                </template>
+                <div class="FieldCard__menuContent">{{ field.value }}</div>
+              </v-menu>
+              <span v-else class="FieldCard__value">{{ field.value }}</span>
             </div>
           </div>
         </section>
@@ -177,9 +184,7 @@ const eventActivityTypeLabel = computed(() => {
   return type && typeof type === 'object' ? type.label : null
 })
 
-const formattedDate = computed(() =>
-  props.booking?.date ? localizeDate(props.booking.date) : ''
-)
+const formattedDate = computed(() => (props.booking?.date ? localizeDate(props.booking.date) : ''))
 const formattedSubmittedAt = computed(() =>
   props.booking?.submittedAt ? localizeDate(props.booking.submittedAt) : ''
 )
@@ -187,15 +192,35 @@ const formattedSubmittedAt = computed(() =>
 const requesterFields = computed(() => {
   if (!props.booking) return []
   const fields = [
-    { icon: '$accountOutline', label: i18n.t('divercity.admin.detail.name'), value: `${props.booking.firstName} ${props.booking.lastName}` },
-    { icon: '$briefcaseOutline', label: i18n.t('divercity.admin.detail.role'), value: props.booking.role },
+    {
+      icon: '$accountOutline',
+      label: i18n.t('divercity.admin.detail.name'),
+      value: `${props.booking.firstName} ${props.booking.lastName}`
+    },
+    {
+      icon: '$briefcaseOutline',
+      label: i18n.t('divercity.admin.detail.role'),
+      value: props.booking.role
+    }
   ]
   if (props.booking.organization) {
-    fields.push({ icon: '$domain', label: i18n.t('divercity.admin.detail.organization'), value: props.booking.organization })
+    fields.push({
+      icon: '$domain',
+      label: i18n.t('divercity.admin.detail.organization'),
+      value: props.booking.organization
+    })
   }
   fields.push(
-    { icon: '$emailOutline', label: i18n.t('divercity.admin.detail.email'), value: props.booking.email },
-    { icon: '$phoneOutline', label: i18n.t('divercity.admin.detail.phone'), value: props.booking.phone },
+    {
+      icon: '$emailOutline',
+      label: i18n.t('divercity.admin.detail.email'),
+      value: props.booking.email
+    },
+    {
+      icon: '$phoneOutline',
+      label: i18n.t('divercity.admin.detail.phone'),
+      value: props.booking.phone
+    }
   )
   return fields
 })
@@ -203,10 +228,18 @@ const requesterFields = computed(() => {
 const eventFields = computed(() => {
   if (!props.booking) return []
   const fields: { icon: string; label: string; value: string; truncatable?: boolean }[] = [
-    { icon: '$textBoxOutline', label: i18n.t('divercity.admin.detail.title'), value: props.booking.title },
+    {
+      icon: '$textBoxOutline',
+      label: i18n.t('divercity.admin.detail.title'),
+      value: props.booking.title
+    }
   ]
   if (eventActivityTypeLabel.value) {
-    fields.push({ icon: '$tagOutline', label: i18n.t('divercity.admin.detail.activityType'), value: eventActivityTypeLabel.value })
+    fields.push({
+      icon: '$tagOutline',
+      label: i18n.t('divercity.admin.detail.activityType'),
+      value: eventActivityTypeLabel.value
+    })
   }
   if (props.booking.additionalInformation) {
     fields.push({
@@ -222,9 +255,21 @@ const eventFields = computed(() => {
 const slotFields = computed(() => {
   if (!props.booking) return []
   return [
-    { icon: '$calendarOutline', label: i18n.t('divercity.admin.detail.date'), value: formattedDate.value },
-    { icon: '$clockOutline', label: i18n.t('divercity.admin.detail.time'), value: `${props.booking.startTime} - ${props.booking.endTime}` },
-    { icon: '$accountGroupOutline', label: i18n.t('divercity.admin.detail.participants'), value: String(props.booking.participantCount) },
+    {
+      icon: '$calendarOutline',
+      label: i18n.t('divercity.admin.detail.date'),
+      value: formattedDate.value
+    },
+    {
+      icon: '$clockOutline',
+      label: i18n.t('divercity.admin.detail.time'),
+      value: `${props.booking.startTime} - ${props.booking.endTime}`
+    },
+    {
+      icon: '$accountGroupOutline',
+      label: i18n.t('divercity.admin.detail.participants'),
+      value: String(props.booking.participantCount)
+    }
   ]
 })
 
@@ -315,7 +360,9 @@ function attachmentLabel(type: string): string {
   display: flex;
   border: 1px solid rgb(var(--v-theme-main-grey));
   border-radius: 10px;
-  transition: box-shadow 0.15s ease, transform 0.15s ease;
+  transition:
+    box-shadow 0.15s ease,
+    transform 0.15s ease;
 
   &:hover {
     box-shadow: 0 4px 14px rgba(0, 0, 0, 0.08);

@@ -8,10 +8,7 @@
       <template v-if="!logoFailed">
         <!-- Fond flouté : conteneur propre qui rogne le flou, pour que l'image, elle, puisse déborder -->
         <div class="ServiceCard__backdropWrap" aria-hidden="true">
-          <div
-            class="ServiceCard__backdrop"
-            :style="{ backgroundImage: `url(${service.logo})` }"
-          />
+          <div class="ServiceCard__backdrop" :style="{ backgroundImage: `url(${service.logo})` }" />
         </div>
         <!-- Image entière, qui sort du cadre au survol -->
         <img

@@ -27,7 +27,9 @@
         <v-card-actions>
           <v-spacer />
           <v-btn variant="text" @click="showRefuseDialog = false">{{ $t('forms.cancel') }}</v-btn>
-          <v-btn color="main-red" :loading="isSubmitting" @click="refuse">{{ $t('forms.save') }}</v-btn>
+          <v-btn color="main-red" :loading="isSubmitting" @click="refuse">{{
+            $t('forms.save')
+          }}</v-btn>
         </v-card-actions>
       </v-card>
     </v-dialog>
@@ -45,7 +47,9 @@
         <v-card-actions>
           <v-spacer />
           <v-btn variant="text" @click="showCancelDialog = false">{{ $t('forms.cancel') }}</v-btn>
-          <v-btn color="main-red" :loading="isSubmitting" @click="cancel">{{ $t('forms.save') }}</v-btn>
+          <v-btn color="main-red" :loading="isSubmitting" @click="cancel">{{
+            $t('forms.save')
+          }}</v-btn>
         </v-card-actions>
       </v-card>
     </v-dialog>
@@ -82,7 +86,11 @@ async function accept() {
     addNotification(i18n.t('divercity.admin.decisionSuccess'), NotificationType.SUCCESS)
     emit('updated')
   } catch (error) {
-    addNotification(i18n.t('divercity.admin.decisionError'), NotificationType.ERROR, error as string)
+    addNotification(
+      i18n.t('divercity.admin.decisionError'),
+      NotificationType.ERROR,
+      error as string
+    )
   }
   isSubmitting.value = false
 }
@@ -97,7 +105,11 @@ async function refuse() {
     showRefuseDialog.value = false
     emit('updated')
   } catch (error) {
-    addNotification(i18n.t('divercity.admin.decisionError'), NotificationType.ERROR, error as string)
+    addNotification(
+      i18n.t('divercity.admin.decisionError'),
+      NotificationType.ERROR,
+      error as string
+    )
   }
   isSubmitting.value = false
 }

@@ -3,7 +3,12 @@
     <template #content>
       <div class="MyBookingDetailDialog" v-if="booking">
         <div class="MyBookingDetailDialog__header">
-          <v-chip :color="statusColor" variant="flat" size="large" class="MyBookingDetailDialog__statusChip">
+          <v-chip
+            :color="statusColor"
+            variant="flat"
+            size="large"
+            class="MyBookingDetailDialog__statusChip"
+          >
             <v-icon :icon="statusIcon" start size="small" />
             {{ statusLabel }}
           </v-chip>
@@ -34,7 +39,9 @@
                 content-class="FieldCard__menu"
               >
                 <template #activator="{ props: menuProps }">
-                  <span v-bind="menuProps" class="FieldCard__value FieldCard__value--clamp">{{ field.value }}</span>
+                  <span v-bind="menuProps" class="FieldCard__value FieldCard__value--clamp">{{
+                    field.value
+                  }}</span>
                 </template>
                 <div class="FieldCard__menuContent">{{ field.value }}</div>
               </v-menu>
@@ -84,7 +91,13 @@
     </template>
     <template #footer-right>
       <v-btn variant="text" @click="$emit('close')">{{ $t('forms.close') }}</v-btn>
-      <v-btn v-if="isEditable" color="main-blue" variant="outlined" class="mr-2" @click="$emit('edit')">
+      <v-btn
+        v-if="isEditable"
+        color="main-blue"
+        variant="outlined"
+        class="mr-2"
+        @click="$emit('edit')"
+      >
         {{ $t('divercity.myBookings.edit') }}
       </v-btn>
       <v-btn v-if="isCancellable" color="main-red" variant="tonal" @click="$emit('cancel')">
@@ -97,7 +110,7 @@
 <script setup lang="ts">
 import Modal from '@/components/global/Modal.vue'
 import type { Booking } from '@/models/interfaces/divercity/Booking'
-import { i18n } from '@/plugins/i18n';
+import { i18n } from '@/plugins/i18n'
 import { localizeDate } from '@/services/utils/UtilsService'
 import { computed } from 'vue'
 
@@ -149,10 +162,18 @@ const formattedSubmittedAt = computed(() =>
 const eventFields = computed(() => {
   if (!props.booking) return []
   const fields: { icon: string; label: string; value: string; truncatable?: boolean }[] = [
-    { icon: '$textBoxOutline', label: i18n.t('divercity.admin.detail.title'), value: props.booking.title },
+    {
+      icon: '$textBoxOutline',
+      label: i18n.t('divercity.admin.detail.title'),
+      value: props.booking.title
+    }
   ]
   if (eventActivityTypeLabel.value) {
-    fields.push({ icon: '$tagOutline', label: i18n.t('divercity.admin.detail.activityType'), value: eventActivityTypeLabel.value })
+    fields.push({
+      icon: '$tagOutline',
+      label: i18n.t('divercity.admin.detail.activityType'),
+      value: eventActivityTypeLabel.value
+    })
   }
   if (props.booking.additionalInformation) {
     fields.push({
@@ -168,9 +189,21 @@ const eventFields = computed(() => {
 const slotFields = computed(() => {
   if (!props.booking) return []
   return [
-    { icon: '$calendarOutline', label: i18n.t('divercity.admin.detail.date'), value: formattedDate.value },
-    { icon: '$clockOutline', label: i18n.t('divercity.admin.detail.time'), value: `${props.booking.startTime} - ${props.booking.endTime}` },
-    { icon: '$accountGroupOutline', label: i18n.t('divercity.admin.detail.participants'), value: String(props.booking.participantCount) },
+    {
+      icon: '$calendarOutline',
+      label: i18n.t('divercity.admin.detail.date'),
+      value: formattedDate.value
+    },
+    {
+      icon: '$clockOutline',
+      label: i18n.t('divercity.admin.detail.time'),
+      value: `${props.booking.startTime} - ${props.booking.endTime}`
+    },
+    {
+      icon: '$accountGroupOutline',
+      label: i18n.t('divercity.admin.detail.participants'),
+      value: String(props.booking.participantCount)
+    }
   ]
 })
 </script>
@@ -230,7 +263,9 @@ const slotFields = computed(() => {
   padding: 0.65rem 1rem;
   border: 1px solid rgb(var(--v-theme-main-grey));
   border-radius: 10px;
-  transition: box-shadow 0.15s ease, transform 0.15s ease;
+  transition:
+    box-shadow 0.15s ease,
+    transform 0.15s ease;
 
   &:hover {
     box-shadow: 0 4px 14px rgba(0, 0, 0, 0.08);

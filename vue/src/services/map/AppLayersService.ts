@@ -27,7 +27,7 @@ export class AppLayersService {
     const myMapStore = useMyMapStore()
     return this.filterByThematic(projectStore.projects, myMapStore.projectSubLayers as Layer[])
   })
-  
+
   static filteredActors = computed(() => {
     const actorStore = useActorsStore()
     const myMapStore = useMyMapStore()
@@ -137,7 +137,8 @@ export class AppLayersService {
     const myMapStore = useMyMapStore()
     if (myMapStore.myMap) {
       const geojson = this.getGeojsonPerItemType(itemType)
-      const icon = new URL(`/src/assets/images/icons/map/${itemType}_icon.png`, import.meta.url).href
+      const icon = new URL(`/src/assets/images/icons/map/${itemType}_icon.png`, import.meta.url)
+        .href
 
       // 1. Source avec clustering
       myMapStore.myMap.addSource(itemType, geojson, {
@@ -169,7 +170,6 @@ export class AppLayersService {
   }
 
   static getGeojsonPerItemType(itemType: ItemType): PersistentGeoJSON {
-    
     switch (itemType) {
       case ItemType.ACTOR:
         return MapService.getGeojson(this.filteredActors.value)

@@ -119,9 +119,7 @@ export const useProjectStore = defineStore(StoresList.PROJECTS, () => {
   type filteringTrigger = 'filters' | 'map'
   const filterProjects = (from: filteringTrigger = 'filters') => {
     const projectsList = projects.value.filter((project) => {
-      const projectThematicIds = (project.thematics ?? []).map(
-        (projectThematic) => projectThematic
-      )
+      const projectThematicIds = (project.thematics ?? []).map((projectThematic) => projectThematic)
 
       return (
         (filters.searchValue === '' ||
@@ -245,7 +243,10 @@ export const useProjectStore = defineStore(StoresList.PROJECTS, () => {
 
   const saveProject = async (project: ProjectSubmission, type: FormType) => {
     const submittedProject = await ProjectService.createOrUpdate(project, type)
-    if (type === FormType.CREATE && (useUserStore().userIsAdmin() || submittedProject.isValidated)) {
+    if (
+      type === FormType.CREATE &&
+      (useUserStore().userIsAdmin() || submittedProject.isValidated)
+    ) {
       projects.value.push(submittedProject)
     } else if (type === FormType.EDIT || type === FormType.VALIDATE) {
       updateProject(submittedProject)

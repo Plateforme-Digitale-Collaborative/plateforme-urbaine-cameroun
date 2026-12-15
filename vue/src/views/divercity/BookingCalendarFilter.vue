@@ -1,14 +1,14 @@
 <template>
   <v-menu :close-on-content-click="false" location="bottom start">
     <template v-slot:activator="{ props: menuProps }">
-        <v-text-field
-            density="compact"
-            variant="outlined"
-            readonly
-            :model-value="displayValue"
-            append-inner-icon="$calendar"
-            v-bind="menuProps"
-        />
+      <v-text-field
+        density="compact"
+        variant="outlined"
+        readonly
+        :model-value="displayValue"
+        append-inner-icon="$calendar"
+        v-bind="menuProps"
+      />
     </template>
 
     <div class="BookingCalendarField">
@@ -203,11 +203,23 @@ watch([viewYear, viewMonth], loadMonthOccupancy, { immediate: true })
     font-size: 0.85rem;
     cursor: pointer;
 
-    &--empty { cursor: default; }
-    &--past { opacity: 0.35; cursor: not-allowed; }
-    &--partial { background-color: rgb(var(--v-theme-light-yellow)); }
-    &--full { background-color: rgb(var(--v-theme-main-red)); color: white; }
-    &--selected { border: 2px solid rgb(var(--v-theme-main-blue)); }
+    &--empty {
+      cursor: default;
+    }
+    &--past {
+      opacity: 0.35;
+      cursor: not-allowed;
+    }
+    &--partial {
+      background-color: rgb(var(--v-theme-light-yellow));
+    }
+    &--full {
+      background-color: rgb(var(--v-theme-main-red));
+      color: white;
+    }
+    &--selected {
+      border: 2px solid rgb(var(--v-theme-main-blue));
+    }
   }
 
   &__legend {
@@ -225,8 +237,12 @@ watch([viewYear, viewMonth], loadMonthOccupancy, { immediate: true })
     border-radius: 50%;
     margin-right: 4px;
 
-    &--partial { background-color: rgb(var(--v-theme-light-yellow)); }
-    &--full { background-color: rgb(var(--v-theme-main-red)); }
+    &--partial {
+      background-color: rgb(var(--v-theme-light-yellow));
+    }
+    &--full {
+      background-color: rgb(var(--v-theme-main-red));
+    }
   }
 }
 </style>

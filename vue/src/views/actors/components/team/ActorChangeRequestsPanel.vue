@@ -52,12 +52,7 @@
           <span v-if="request.reviewComment"> — « {{ request.reviewComment }} »</span>
         </div>
       </div>
-      <v-btn
-        variant="outlined"
-        color="main-blue"
-        prepend-icon="$eyeOutline"
-        @click="open(request)"
-      >
+      <v-btn variant="outlined" color="main-blue" prepend-icon="$eyeOutline" @click="open(request)">
         {{
           canReview && request.status === ActorChangeStatus.PENDING
             ? $t('actorTeam.requests.review')
@@ -282,7 +277,10 @@ function formatValue(value: unknown): string {
   }
   const text = String(value)
   // Les descriptions sont du HTML riche : on les affiche en texte brut, tronqué.
-  const plain = text.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim()
+  const plain = text
+    .replace(/<[^>]+>/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim()
   return escapeHtml(plain.length > 400 ? plain.slice(0, 400) + '…' : plain)
 }
 </script>

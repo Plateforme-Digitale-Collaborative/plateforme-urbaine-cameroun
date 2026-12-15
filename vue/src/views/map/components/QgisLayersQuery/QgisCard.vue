@@ -75,12 +75,12 @@
 </template>
 
 <script setup lang="ts">
-import InfoCard from '@/components/global/InfoCard.vue';
+import InfoCard from '@/components/global/InfoCard.vue'
 import type {
-    FilteredQGISLayerFeatures,
-    QGISFeatureAttributes
-} from '@/models/interfaces/map/AtlasMap';
-import { ref } from 'vue';
+  FilteredQGISLayerFeatures,
+  QGISFeatureAttributes
+} from '@/models/interfaces/map/AtlasMap'
+import { ref } from 'vue'
 
 const props = defineProps<{
   features: FilteredQGISLayerFeatures[]

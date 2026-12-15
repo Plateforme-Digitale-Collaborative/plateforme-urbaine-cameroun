@@ -21,9 +21,9 @@
   </v-menu>
 </template>
 <script setup lang="ts">
-import { NotificationType } from '@/models/enums/app/NotificationType';
-import { i18n } from '@/plugins/i18n';
-import { addNotification } from '@/services/notifications/NotificationService';
+import { NotificationType } from '@/models/enums/app/NotificationType'
+import { i18n } from '@/plugins/i18n'
+import { addNotification } from '@/services/notifications/NotificationService'
 
 const props = defineProps<{
   location: 'bottom' | 'top' | 'left' | 'right'

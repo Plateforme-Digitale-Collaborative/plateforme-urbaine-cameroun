@@ -105,8 +105,6 @@ import {
   mdiCheckboxMarkedCircle,
   mdiCheckboxBlankCircleOutline,
   mdiLoginVariant,
-
-
   mdiAccountOutline,
   mdiBriefcaseOutline,
   mdiDomain,
@@ -207,7 +205,6 @@ export default createVuetify({
       checkboxMarkedCircle: mdiCheckboxMarkedCircle,
       checkboxBlankCircleOutline: mdiCheckboxBlankCircleOutline,
       loginVariant: mdiLoginVariant,
-
 
       accountOutline: mdiAccountOutline,
       briefcaseOutline: mdiBriefcaseOutline,

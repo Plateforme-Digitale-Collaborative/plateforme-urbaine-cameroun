@@ -1,10 +1,22 @@
 import { apiClient } from '@/plugins/axios/api'
-import type { Space, SpaceHighlight, SpaceHighlightSubmission} from '@/models/interfaces/divercity/Space'
-import type { EventActivityType, InformationSource, Booking, BookingSubmission, SpaceAvailability, BookingStatus } from '@/models/interfaces/divercity/Booking'
+import type {
+  Space,
+  SpaceHighlight,
+  SpaceHighlightSubmission
+} from '@/models/interfaces/divercity/Space'
+import type {
+  EventActivityType,
+  InformationSource,
+  Booking,
+  BookingSubmission,
+  SpaceAvailability,
+  BookingStatus
+} from '@/models/interfaces/divercity/Booking'
 import type { PublicBooking } from '@/models/interfaces/divercity/Booking'
-import type { BlockedPeriod, BlockedPeriodSubmission } from '@/models/interfaces/divercity/BlockedPeriod'
-
-
+import type {
+  BlockedPeriod,
+  BlockedPeriodSubmission
+} from '@/models/interfaces/divercity/BlockedPeriod'
 
 export class SpacesService {
   static async getSpaces(): Promise<Space[]> {
@@ -29,16 +41,20 @@ export class SpacesService {
     ).data
   }
 
-
   static async patchSpace(id: string, values: Partial<Space>): Promise<Space> {
     return (await apiClient.patch(`/api/spaces/${id}`, values)).data
   }
 
-  static async postHighlight(highlight: SpaceHighlightSubmission & { space: string }): Promise<SpaceHighlight> {
+  static async postHighlight(
+    highlight: SpaceHighlightSubmission & { space: string }
+  ): Promise<SpaceHighlight> {
     return (await apiClient.post('/api/space_highlights', highlight)).data
   }
 
-  static async patchHighlight(id: number, values: SpaceHighlightSubmission): Promise<SpaceHighlight> {
+  static async patchHighlight(
+    id: number,
+    values: SpaceHighlightSubmission
+  ): Promise<SpaceHighlight> {
     return (await apiClient.patch(`/api/space_highlights/${id}`, values)).data
   }
 
@@ -48,14 +64,18 @@ export class SpacesService {
 
   static async getEventActivityTypes(): Promise<EventActivityType[]> {
     const data = (
-      await apiClient.get('/api/event_activity_types', { headers: { accept: 'application/ld+json' } })
+      await apiClient.get('/api/event_activity_types', {
+        headers: { accept: 'application/ld+json' }
+      })
     ).data
     return data['hydra:member'] as EventActivityType[]
   }
 
   static async getInformationSources(): Promise<InformationSource[]> {
     const data = (
-      await apiClient.get('/api/information_sources', { headers: { accept: 'application/ld+json' } })
+      await apiClient.get('/api/information_sources', {
+        headers: { accept: 'application/ld+json' }
+      })
     ).data
     return data['hydra:member'] as InformationSource[]
   }
@@ -64,7 +84,7 @@ export class SpacesService {
     return (await apiClient.post('/api/bookings', booking)).data
   }
 
- static async patchBookingInformationSource(
+  static async patchBookingInformationSource(
     bookingId: string,
     informationSource: string | null,
     informationSourceOther?: string
@@ -120,7 +140,10 @@ export class SpacesService {
     ).data
   }
 
-  static async patchBookingCancellation(bookingId: string, cancellationReason?: string): Promise<Booking> {
+  static async patchBookingCancellation(
+    bookingId: string,
+    cancellationReason?: string
+  ): Promise<Booking> {
     return (
       await apiClient.patch(`/api/divercity/bookings/${bookingId}/cancel`, {
         ...(cancellationReason ? { cancellationReason } : {})
@@ -185,5 +208,3 @@ export interface PaginatedResult<T> {
   currentPage: number
   itemsPerPage: number
 }
-
-

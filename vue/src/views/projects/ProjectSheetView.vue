@@ -86,30 +86,40 @@
         }}</span>
         <AdminBoundariesButton :entity="project" />
       </div>
-      
+
       <div v-if="project.status === Status.PLANNED || project.status === Status.ONGOING">
         <div class="SheetView__title SheetView__title--divider">
           <span>{{ $t('projectPage.followUp') }}</span>
         </div>
         <div class="d-flex flex-column">
           <p v-if="project.status === Status.PLANNED && project.technicalMaturity">
-            <span class="font-weight-bold">{{ $t('projects.form.fields.technicalMaturity.label') + ':' }}</span>
+            <span class="font-weight-bold">{{
+              $t('projects.form.fields.technicalMaturity.label') + ':'
+            }}</span>
             {{ $t('projects.technicalMaturity.' + project.technicalMaturity) }}
           </p>
           <p v-if="project.financialStatus">
-            <span class="font-weight-bold">{{ $t('projects.form.fields.financialStatus.label') + ':' }}</span>
+            <span class="font-weight-bold">{{
+              $t('projects.form.fields.financialStatus.label') + ':'
+            }}</span>
             {{ $t('projects.financialStatus.' + project.financialStatus) }}
           </p>
           <p v-if="project.totalBudget != null">
-            <span class="font-weight-bold">{{ $t('projects.form.fields.totalBudget.label') + ':' }}</span>
+            <span class="font-weight-bold">{{
+              $t('projects.form.fields.totalBudget.label') + ':'
+            }}</span>
             {{ project.totalBudget.toLocaleString('fr-FR') }} FCFA
           </p>
           <p v-if="project.mobilizedFunds != null">
-            <span class="font-weight-bold">{{ $t('projects.form.fields.mobilizedFunds.label') + ':' }}</span>
+            <span class="font-weight-bold">{{
+              $t('projects.form.fields.mobilizedFunds.label') + ':'
+            }}</span>
             {{ project.mobilizedFunds.toLocaleString('fr-FR') }} FCFA
           </p>
           <p v-if="project.residualGap != null">
-            <span class="font-weight-bold">{{ $t('projects.form.fields.residualGap.label') + ':' }}</span>
+            <span class="font-weight-bold">{{
+              $t('projects.form.fields.residualGap.label') + ':'
+            }}</span>
             {{ project.residualGap.toLocaleString('fr-FR') }} FCFA
           </p>
         </div>
@@ -127,11 +137,7 @@
             class="SheetView__resourceItem"
           >
             <v-icon icon="$folder" size="small" class="mr-2" color="primary" />
-            <a
-              :href="getResourceUrl(resource)"
-              target="_blank"
-              class="SheetView__resourceLink"
-            >
+            <a :href="getResourceUrl(resource)" target="_blank" class="SheetView__resourceLink">
               {{ getResourceName(resource) }}
             </a>
             <v-icon icon="$openInNew" size="x-small" class="ml-2" color="primary" />
@@ -240,33 +246,33 @@ const images = computed(() => {
 // ✅ Méthodes pour les ressources
 const getResourceUrl = (resource: any): string => {
   if (!resource) return '#'
-  
+
   // Si resource.fileObject est un objet avec contentUrl
   if (resource.fileObject && typeof resource.fileObject === 'object') {
     return resource.fileObject.contentUrl || '#'
   }
-  
+
   // Si resource.fileObject est une chaîne (URL)
   if (typeof resource.fileObject === 'string') {
     return resource.fileObject
   }
-  
+
   return '#'
 }
 
 const getResourceName = (resource: any): string => {
   if (!resource) return 'Fichier'
-  
+
   // Si resource.fileObject est un objet avec originalName
   if (resource.fileObject && typeof resource.fileObject === 'object') {
     return resource.fileObject.originalName || 'Fichier'
   }
-  
+
   // Si resource a un nom direct
   if (resource.name) {
     return resource.name
   }
-  
+
   // Extraire le nom du fichier depuis l'URL
   const url = getResourceUrl(resource)
   if (url && url !== '#') {
@@ -276,18 +282,8 @@ const getResourceName = (resource: any): string => {
       return decodeURIComponent(fileName)
     }
   }
-  
-  return 'Fichier'
-}
 
-const formatDate = (date: string): string => {
-  if (!date) return ''
-  const d = new Date(date)
-  return d.toLocaleDateString('fr-FR', {
-    year: 'numeric',
-    month: 'short',
-    day: 'numeric'
-  })
+  return 'Fichier'
 }
 
 onBeforeRouteUpdate(async (to) => {
@@ -380,7 +376,7 @@ const formattedDescription = computed(() =>
     border-radius: 4px;
     gap: 0.5rem;
     transition: background-color 0.2s ease;
-    
+
     &:hover {
       background-color: rgba(var(--v-theme-light-grey), 0.5);
     }
@@ -393,7 +389,7 @@ const formattedDescription = computed(() =>
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
-    
+
     &:hover {
       text-decoration: underline;
     }

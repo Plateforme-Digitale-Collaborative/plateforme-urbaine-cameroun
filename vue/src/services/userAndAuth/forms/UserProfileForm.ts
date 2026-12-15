@@ -118,7 +118,7 @@ export class UserProfileForm {
     const form = {
       organisation: useField('organisation', '', { validateOnValueUpdate: false }),
       position: useField('position', '', { validateOnValueUpdate: false }),
-      phone: useField('phone', '', { validateOnValueUpdate: false }),
+      phone: useField<string>('phone', '', { validateOnValueUpdate: false }),
       signUpMessage: useField('signUpMessage', '', { validateOnValueUpdate: false })
     }
     return { form, errors, handleSubmit, isSubmitting }
@@ -145,7 +145,7 @@ export class UserProfileForm {
       email: useField('email', '', { validateOnValueUpdate: false }),
       organisation: useField('organisation', '', { validateOnValueUpdate: false }),
       position: useField('position', '', { validateOnValueUpdate: false }),
-      phone: useField('phone', '', { validateOnValueUpdate: false }),
+      phone: useField<string>('phone', '', { validateOnValueUpdate: false }),
       description: useField('description', '', { validateOnValueUpdate: false })
     }
     return { form, errors, handleSubmit, isSubmitting }

@@ -6,10 +6,10 @@
 </template>
 
 <script setup lang="ts">
-import SectionBanner from '@/components/banners/SectionBanner.vue';
-import type { Actor } from '@/models/interfaces/Actor';
-import ProjectCard from '@/views/projects/components/ProjectCard.vue';
-import { computed } from 'vue';
+import SectionBanner from '@/components/banners/SectionBanner.vue'
+import type { Actor } from '@/models/interfaces/Actor'
+import ProjectCard from '@/views/projects/components/ProjectCard.vue'
+import { computed } from 'vue'
 const props = defineProps<{
   actor: Actor
 }>()

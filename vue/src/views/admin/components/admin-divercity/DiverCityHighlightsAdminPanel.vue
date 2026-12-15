@@ -47,7 +47,6 @@ const isModalShown = ref(false)
 
 const highlights = computed(() => highlightsStore.highlights)
 
-
 const orderedHighlights = computed(() =>
   highlightsStore.orderedHighlights.map((item) => ({
     ...item,

@@ -1,8 +1,6 @@
 <template>
   <div class="KpisManagementPanel">
     <div class="KpisManagementPanel__header">
-      
-
       <div class="KpisManagementPanel__filters">
         <v-text-field
           type="date"
@@ -28,11 +26,7 @@
 
     <transition name="fade" mode="out-in">
       <div class="KpisManagementPanel__content" v-if="kpisStore.kpis" key="content">
-        <section
-          class="KpisManagementPanel__section"
-          v-for="group in kpiGroups"
-          :key="group.key"
-        >
+        <section class="KpisManagementPanel__section" v-for="group in kpiGroups" :key="group.key">
           <SectionBanner :text="$t(group.titleKey)" />
           <div class="KpisManagementPanel__grid">
             <DiverCityStaticKpi
@@ -48,7 +42,9 @@
 
       <div class="KpisManagementPanel__loading" v-else-if="kpisStore.isLoading" key="loading">
         <v-progress-circular indeterminate color="main-blue" size="36" width="3" />
-        <span class="KpisManagementPanel__loadingText">{{ $t('divercity.admin.kpis.loading') }}</span>
+        <span class="KpisManagementPanel__loadingText">{{
+          $t('divercity.admin.kpis.loading')
+        }}</span>
       </div>
 
       <div class="KpisManagementPanel__empty" v-else key="empty">
@@ -59,7 +55,6 @@
 </template>
 
 <script setup lang="ts">
-import SectionTitle from '@/components/text-elements/SectionTitle.vue'
 import SectionBanner from '@/components/banners/SectionBanner.vue'
 import DiverCityStaticKpi from '@/components/content/DiverCityStaticKpi.vue'
 import { useKpisStore } from '@/stores/divercity/kpisStore'
@@ -94,27 +89,72 @@ const kpiGroups = computed(() => {
       key: 'bookings',
       titleKey: 'divercity.admin.kpis.groups.bookings',
       items: [
-        { key: 'bookingsCount', labelKey: 'divercity.admin.kpis.bookingsCount', value: k.bookingsCount, icon: '$calendar' },
-        { key: 'acceptedBookingsCount', labelKey: 'divercity.admin.kpis.acceptedBookingsCount', value: k.acceptedBookingsCount, icon: '$check' },
-        { key: 'pendingBookingsCount', labelKey: 'divercity.admin.kpis.pendingBookingsCount', value: k.pendingBookingsCount, icon: '$clockOutline' }
+        {
+          key: 'bookingsCount',
+          labelKey: 'divercity.admin.kpis.bookingsCount',
+          value: k.bookingsCount,
+          icon: '$calendar'
+        },
+        {
+          key: 'acceptedBookingsCount',
+          labelKey: 'divercity.admin.kpis.acceptedBookingsCount',
+          value: k.acceptedBookingsCount,
+          icon: '$check'
+        },
+        {
+          key: 'pendingBookingsCount',
+          labelKey: 'divercity.admin.kpis.pendingBookingsCount',
+          value: k.pendingBookingsCount,
+          icon: '$clockOutline'
+        }
       ]
     },
     {
       key: 'rates',
       titleKey: 'divercity.admin.kpis.groups.rates',
       items: [
-        { key: 'occupancyRate', labelKey: 'divercity.admin.kpis.occupancyRate', value: formatPercent(k.occupancyRate), icon: '$chartBar' },
-        { key: 'cancelledRate', labelKey: 'divercity.admin.kpis.cancelledRate', value: formatPercent(k.cancelledRate), icon: '$close' },
-        { key: 'averageLeadTimeHours', labelKey: 'divercity.admin.kpis.averageLeadTimeHours', value: `${k.averageLeadTimeHours ?? '-'}h`, icon: '$clockOutline' }
+        {
+          key: 'occupancyRate',
+          labelKey: 'divercity.admin.kpis.occupancyRate',
+          value: formatPercent(k.occupancyRate),
+          icon: '$chartBar'
+        },
+        {
+          key: 'cancelledRate',
+          labelKey: 'divercity.admin.kpis.cancelledRate',
+          value: formatPercent(k.cancelledRate),
+          icon: '$close'
+        },
+        {
+          key: 'averageLeadTimeHours',
+          labelKey: 'divercity.admin.kpis.averageLeadTimeHours',
+          value: `${k.averageLeadTimeHours ?? '-'}h`,
+          icon: '$clockOutline'
+        }
       ]
     },
     {
       key: 'users',
       titleKey: 'divercity.admin.kpis.groups.users',
       items: [
-        { key: 'activeUsersCount', labelKey: 'divercity.admin.kpis.activeUsersCount', value: k.activeUsersCount, icon: '$accountCircle' },
-        { key: 'repeatUsersRate', labelKey: 'divercity.admin.kpis.repeatUsersRate', value: formatPercent(k.repeatUsersRate), icon: '$accountCircle' },
-        { key: 'spaceAdminsCount', labelKey: 'divercity.admin.kpis.spaceAdminsCount', value: k.spaceAdminsCount, icon: '$accountCircle' }
+        {
+          key: 'activeUsersCount',
+          labelKey: 'divercity.admin.kpis.activeUsersCount',
+          value: k.activeUsersCount,
+          icon: '$accountCircle'
+        },
+        {
+          key: 'repeatUsersRate',
+          labelKey: 'divercity.admin.kpis.repeatUsersRate',
+          value: formatPercent(k.repeatUsersRate),
+          icon: '$accountCircle'
+        },
+        {
+          key: 'spaceAdminsCount',
+          labelKey: 'divercity.admin.kpis.spaceAdminsCount',
+          value: k.spaceAdminsCount,
+          icon: '$accountCircle'
+        }
       ]
     }
   ]

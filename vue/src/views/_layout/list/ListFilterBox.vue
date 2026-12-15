@@ -8,7 +8,7 @@
 </template>
 
 <script setup lang="ts">
-import SectionTitle from '@/components/text-elements/SectionTitle.vue';
+import SectionTitle from '@/components/text-elements/SectionTitle.vue'
 </script>
 
 <style lang="scss">

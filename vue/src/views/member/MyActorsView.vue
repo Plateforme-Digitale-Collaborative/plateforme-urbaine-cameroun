@@ -24,7 +24,9 @@
               {{ $t('actorTeam.role.' + managed.role) }}
             </v-chip>
             <v-chip
-              v-if="managed.role === ActorAssignmentRole.FOCAL_POINT && pendingFor(managed.actorId) > 0"
+              v-if="
+                managed.role === ActorAssignmentRole.FOCAL_POINT && pendingFor(managed.actorId) > 0
+              "
               size="small"
               variant="flat"
               color="main-yellow"

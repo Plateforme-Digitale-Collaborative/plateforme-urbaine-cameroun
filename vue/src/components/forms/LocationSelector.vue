@@ -32,14 +32,15 @@ import CoordinatesSelector from './CoordinatesSelector.vue'
 import type { GeoData } from '@/models/interfaces/geo/GeoData'
 import type { Ref } from 'vue'
 import { computed } from 'vue'
-const geoData: ModelRef<GeoData> = defineModel({
-  default: {
-    osmId: null,
-    osmType: null,
-    name: null,
-    latitude: null,
-    longitude: null
-  } as GeoData
+const geoData: ModelRef<GeoData> = defineModel<GeoData>({
+  default: () =>
+    ({
+      osmId: null,
+      osmType: null,
+      name: null,
+      latitude: null,
+      longitude: null
+    }) as GeoData
 })
 
 const lat: Ref<number | null | undefined> = ref(null)

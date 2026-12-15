@@ -27,7 +27,8 @@ defineProps({
   --c1: #fdf5da;
   --c2: #f6cc47;
 
-  --g: var(--c1) 3.125%, var(--c2) 0 9.375%, var(--c1) 0 15.625%, var(--c2) 0 21.875%,
+  --g:
+    var(--c1) 3.125%, var(--c2) 0 9.375%, var(--c1) 0 15.625%, var(--c2) 0 21.875%,
     var(--c1) 0 28.125%, #0000 0;
   background:
     linear-gradient(

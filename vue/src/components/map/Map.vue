@@ -190,7 +190,10 @@ const setPaintProperty = (layerName: string, property: string, value: any) => {
 
 const addLayer = async (
   layerName: string,
-  options: { layout: maplibregl.LayerSpecification['layout']; filter?: maplibregl.FilterSpecification }
+  options: {
+    layout: maplibregl.LayerSpecification['layout']
+    filter?: maplibregl.FilterSpecification
+  }
 ) => {
   if (map.value && map.value?.getLayer(layerName)) return
   map.value?.addLayer({

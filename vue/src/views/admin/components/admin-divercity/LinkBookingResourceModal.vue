@@ -3,7 +3,9 @@
     <template #content>
       <v-form @submit.prevent="submitForm" id="booking-resource-form" class="Form">
         <div class="Form__fieldCtn">
-          <label class="Form__label required">{{ $t('divercity.admin.resources.selectBooking') }}</label>
+          <label class="Form__label required">{{
+            $t('divercity.admin.resources.selectBooking')
+          }}</label>
           <v-select
             density="compact"
             variant="outlined"
@@ -62,7 +64,7 @@ import { NotificationType } from '@/models/enums/app/NotificationType'
 import { i18n } from '@/plugins/i18n'
 import { onMounted, ref, watch } from 'vue'
 
-const props = defineProps<{
+defineProps<{
   isShown: boolean
 }>()
 

@@ -53,7 +53,9 @@
           />
         </div>
         <div class="Form__fieldCtn" v-if="(form.status.value.value as Status) === Status.PLANNED">
-          <label class="Form__label">{{ $t('projects.form.fields.technicalMaturity.label') }}</label>
+          <label class="Form__label">{{
+            $t('projects.form.fields.technicalMaturity.label')
+          }}</label>
           <v-select
             density="compact"
             variant="outlined"
@@ -70,7 +72,9 @@
 
         <template v-if="showFinancialFields">
           <div class="Form__fieldCtn">
-            <label class="Form__label">{{ $t('projects.form.fields.financialStatus.label') }}</label>
+            <label class="Form__label">{{
+              $t('projects.form.fields.financialStatus.label')
+            }}</label>
             <v-select
               density="compact"
               variant="outlined"
@@ -101,7 +105,9 @@
               />
             </div>
             <div class="Form__fieldCtn ml-3 flex-grow-1">
-              <label class="Form__label">{{ $t('projects.form.fields.mobilizedFunds.label') }}</label>
+              <label class="Form__label">{{
+                $t('projects.form.fields.mobilizedFunds.label')
+              }}</label>
               <v-text-field
                 density="compact"
                 variant="outlined"
@@ -155,8 +161,6 @@
             @blur="form.website.handleChange"
           />
         </div>
-
-        
 
         <v-divider color="main-grey" class="border-opacity-100"></v-divider>
         <FormSectionTitle :text="$t('projects.form.section.adminScope')" />
@@ -470,7 +474,7 @@
         <div class="Form__fieldCtn">
           <label class="Form__label">{{ $t('projects.form.fields.focalPointTel.label') }}</label>
           <vue-tel-input
-            v-model="(form.focalPointTel.value.value as string)"
+            v-model="form.focalPointTel.value.value as string"
             @validate="phoneValidation"
           ></vue-tel-input>
         </div>
@@ -486,7 +490,10 @@
         />
         <FormSectionTitle :text="$t('projects.form.section.resources')" />
         <div class="Form__fieldCtn">
-          <div class="Form__attachedFiles" v-if="existingResources.length || resourceFilesToUpload.length">
+          <div
+            class="Form__attachedFiles"
+            v-if="existingResources.length || resourceFilesToUpload.length"
+          >
             <a
               v-for="(res, index) in existingResources"
               :key="res['@id'] ?? index"
@@ -495,8 +502,13 @@
               class="Form__existingFile mr-2 mb-2"
             >
               <v-icon icon="$folder" size="small" class="mr-1" />
-                {{ (res.fileObject as FileObject).originalName ?? $t('forms.file') }}
-              <v-icon icon="$close" size="x-small" class="ml-1" @click.prevent="existingResources.splice(index, 1)" />
+              {{ (res.fileObject as FileObject).originalName ?? $t('forms.file') }}
+              <v-icon
+                icon="$close"
+                size="x-small"
+                class="ml-1"
+                @click.prevent="existingResources.splice(index, 1)"
+              />
             </a>
             <v-chip
               v-for="(file, index) in resourceFilesToUpload"
@@ -515,7 +527,10 @@
             multiple
             accept=".pdf,.doc,.docx,.xlsx,.jpg,.jpeg,.png,.webp,.gif,.svg"
             :placeholder="$t('projects.form.fields.resources.label')"
-            @update:model-value="(files) => resourceFilesToUpload.push(...(Array.isArray(files) ? files : files ? [files] : []))"
+            @update:model-value="
+              (files) =>
+                resourceFilesToUpload.push(...(Array.isArray(files) ? files : files ? [files] : []))
+            "
           />
         </div>
       </v-form>
@@ -569,7 +584,6 @@ import NewSubmission from '@/views/admin/components/form/NewSubmission.vue'
 import { computed, onMounted, type Ref, ref } from 'vue'
 import FileUploader from '@/services/files/FileUploader'
 import type { ProjectResourceAttachment } from '@/models/interfaces/Project'
-import { useI18n } from 'vue-i18n'
 import type { FileObject } from '@/models/interfaces/object/FileObject'
 
 const projectStore = useProjectStore()
@@ -577,7 +591,6 @@ const actorsStore = useActorsStore()
 const teamStore = useActorTeamStore()
 const adminBoundariesStore = useAdminBoundariesStore()
 const userStore = useUserStore()
-const { t } = useI18n()
 
 const props = defineProps<{
   type: FormType
@@ -731,7 +744,9 @@ const submitForm = handleSubmit(
       const resources: ProjectResourceAttachment[] = [
         ...existingResources.value.map((r) => ({
           fileObject:
-            typeof r.fileObject === 'string' ? r.fileObject : (r.fileObject as BaseMediaObject)['@id']
+            typeof r.fileObject === 'string'
+              ? r.fileObject
+              : (r.fileObject as BaseMediaObject)['@id']
         })),
         ...newResourceFiles.map((f: any) => ({ fileObject: f['@id'] }))
       ]
@@ -758,13 +773,13 @@ const submitForm = handleSubmit(
     } catch (error: any) {
       // Afficher l'erreur détaillée
       console.error('Erreur lors de la soumission:', error)
-      
+
       let errorMessage = i18n.t('forms.errors')
-      
+
       // Gérer les erreurs de validation du backend
       if (error.response?.data) {
         const errorData = error.response.data
-        
+
         // Erreurs de validation Symfony/API Platform
         if (errorData.violations) {
           const violations = errorData.violations
@@ -780,7 +795,7 @@ const submitForm = handleSubmit(
           errorMessage = errorData.message
         }
       }
-      
+
       addNotification(errorMessage, NotificationType.ERROR)
       formError.value = true
       onInvalidSubmit()
@@ -790,9 +805,9 @@ const submitForm = handleSubmit(
     // Erreurs de validation du formulaire
     formError.value = true
     console.log('Erreurs de validation du formulaire:', validationErrors)
-    
+
     // Afficher les erreurs de validation dans la notification
-    let errorMessages = []
+    const errorMessages = []
     if (validationErrors && typeof validationErrors === 'object') {
       for (const [field, errors] of Object.entries(validationErrors)) {
         if (Array.isArray(errors)) {
@@ -800,11 +815,9 @@ const submitForm = handleSubmit(
         }
       }
     }
-    
-    const message = errorMessages.length > 0 
-      ? errorMessages.join('; ')
-      : i18n.t('forms.errors')
-    
+
+    const message = errorMessages.length > 0 ? errorMessages.join('; ') : i18n.t('forms.errors')
+
     addNotification(message, NotificationType.ERROR)
     onInvalidSubmit()
   }

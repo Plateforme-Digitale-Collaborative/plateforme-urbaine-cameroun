@@ -42,14 +42,16 @@ import { debounce } from '@/services/utils/UtilsService'
 import type { Ref } from 'vue'
 import { computed, ref, watch } from 'vue'
 
+// Valeur par défaut objet : Vue exige une fonction (sinon instance partagée entre composants)
 const geoData = defineModel<GeoData | null>({
-  default: {
-    osmId: null,
-    osmType: null,
-    name: '',
-    latitude: null,
-    longitude: null
-  } as GeoData
+  default: () =>
+    ({
+      osmId: null,
+      osmType: null,
+      name: '',
+      latitude: null,
+      longitude: null
+    }) as GeoData
 })
 
 const props = withDefaults(

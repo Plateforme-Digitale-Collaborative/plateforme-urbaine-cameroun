@@ -20,7 +20,6 @@ export const useDiverCityHighlightStore = defineStore(StoresList.DIVERCITY_HIGHL
       })
   })
 
-
   async function getAll(force = false): Promise<void> {
     if (force) {
       highlights.value = await DiverCityHighlightedResourceService.getAll()
@@ -34,7 +33,6 @@ export const useDiverCityHighlightStore = defineStore(StoresList.DIVERCITY_HIGHL
       highlights.value = await DiverCityHighlightedResourceService.getAll()
     }
   }, 100)
-
 
   const updateHighlightedResource = (updatedHighlightedResource: HighlightedResource) => {
     useApplicationStore().isLoading = true
