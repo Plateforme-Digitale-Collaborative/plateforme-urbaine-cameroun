@@ -5,10 +5,10 @@
     <div class="SpaceAvailabilityView__layout">
       <div class="SpaceAvailabilityView__calendar">
         <VCDatePicker
-          v-model="selectedDate"
+          :model-value="selectedDate"
           :attributes="calendarAttributes"
           @update:model-value="onDaySelected"
-          :min-date="today"
+          :min-date="firstDayOfCurrentMonth"
           expanded
           @did-move="onCalendarMove"
         />
@@ -66,7 +66,12 @@
 
           <v-divider class="my-4" />
 
-          <div class="SpaceAvailabilityView__slotPickerCtn">
+          <!-- Jour passé du mois en cours : consultable, mais plus réservable -->
+          <v-alert v-if="isSelectedDatePast" type="info" variant="tonal" density="compact">
+            {{ $t('divercity.availability.pastDay') }}
+          </v-alert>
+
+          <div v-else class="SpaceAvailabilityView__slotPickerCtn">
             <p class="Form__label d-flex align-center">
               {{ $t('divercity.availability.pickSlot') }}
             </p>
@@ -127,6 +132,9 @@ const router = useRouter()
 
 const space = computed(() => spacesStore.mainSpace)
 const today = new Date()
+// Les jours passés du mois en cours restent cliquables pour consulter les
+// créneaux occupés ; les mois précédents ne sont pas accessibles.
+const firstDayOfCurrentMonth = new Date(today.getFullYear(), today.getMonth(), 1)
 
 const selectedDate = ref<Date | null>(null)
 const isLoadingDay = ref(false)
@@ -252,21 +260,36 @@ const calendarAttributes = computed(() => {
   })
 })
 
+// Numéro de la dernière demande : la réponse d'un jour cliqué avant un autre
+// (réseau plus lent) ne doit pas remplacer celle du jour affiché.
+let dayRequestId = 0
+
 async function onDaySelected(date: Date | null) {
-  if (!date || !space.value) {
-    selectedDaySlots.value = []
-    return
-  }
-  isLoadingDay.value = true
+  // Re-cliquer sur le jour déjà sélectionné le désélectionne dans v-calendar
+  // (null) : on garde la sélection pour ne pas masquer les créneaux occupés.
+  if (!date || !space.value) return
+
+  selectedDate.value = date
   pickedStartTime.value = ''
   pickedEndTime.value = ''
+
+  const requestId = ++dayRequestId
+  const iso = toISODate(date)
+  // Affichage immédiat depuis le cache du mois, puis données fraîches de l'API.
+  selectedDaySlots.value = availabilityByDay.value.get(iso) ?? []
+  isLoadingDay.value =
+    !availabilityByDay.value.has(iso) && !availabilityByMonth.value[iso.slice(0, 7)]
   try {
-    const iso = toISODate(date)
-    selectedDaySlots.value = await SpacesService.getSpaceAvailability(space.value.id, iso, iso)
+    const slots = await SpacesService.getSpaceAvailability(space.value.id, iso, iso)
+    if (requestId === dayRequestId) selectedDaySlots.value = slots
   } finally {
-    isLoadingDay.value = false
+    if (requestId === dayRequestId) isLoadingDay.value = false
   }
 }
+
+const isSelectedDatePast = computed(
+  () => !!selectedDate.value && toISODate(selectedDate.value) < toISODate(today)
+)
 
 const formattedSelectedDate = computed(() => {
   if (!selectedDate.value) return ''

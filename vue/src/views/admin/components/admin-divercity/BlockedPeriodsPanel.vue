@@ -5,21 +5,74 @@
     <div class="BlockedPeriodsPanel__layout">
       <!-- Calendrier de vue globale des périodes bloquées -->
       <div class="BlockedPeriodsPanel__calendarCtn">
-        <VCDatePicker v-model="selectedDate" :attributes="calendarAttributes" />
+        <VCDatePicker ref="calendarRef" v-model="selectedDate" :attributes="calendarAttributes" />
+        <p v-if="preview?.dates.length" class="BlockedPeriodsPanel__hint">
+          {{ $t('divercity.blockedPeriods.preview.calendarLegend') }}
+        </p>
       </div>
 
       <div class="BlockedPeriodsPanel__form">
         <h3>{{ $t('divercity.blockedPeriods.addTitle') }}</h3>
 
-        <div class="Form__fieldCtn">
-          <label class="Form__label required">{{
-            $t('divercity.blockedPeriods.fields.date')
-          }}</label>
-          <v-text-field type="date" density="compact" variant="outlined" v-model="form.date" />
+        <!-- 1. Plage de dates : une seule journée si « Au » est vide ou identique -->
+        <div class="BlockedPeriodsPanel__timeRow">
+          <v-text-field
+            type="date"
+            density="compact"
+            variant="outlined"
+            hide-details
+            v-model="form.startDate"
+            :min="todayIso"
+            :label="$t('divercity.blockedPeriods.fields.startDate')"
+          />
+          <v-text-field
+            type="date"
+            density="compact"
+            variant="outlined"
+            hide-details
+            v-model="form.endDate"
+            :min="form.startDate || todayIso"
+            :label="$t('divercity.blockedPeriods.fields.endDate')"
+          />
+        </div>
+        <p class="BlockedPeriodsPanel__hint">{{ $t('divercity.blockedPeriods.rangeHint') }}</p>
+
+        <!-- 2. Jours de la semaine concernés (plage de plusieurs jours) -->
+        <div v-if="isRange" class="BlockedPeriodsPanel__weekdays">
+          <label class="Form__label">{{ $t('divercity.blockedPeriods.fields.weekdays') }}</label>
+          <div class="BlockedPeriodsPanel__weekdayChips">
+            <v-chip
+              v-for="day in WEEKDAYS"
+              :key="day.value"
+              :color="form.weekdays.includes(day.value) ? 'main-red' : undefined"
+              :variant="form.weekdays.includes(day.value) ? 'flat' : 'outlined'"
+              size="small"
+              @click="toggleWeekday(day.value)"
+            >
+              {{ day.label }}
+            </v-chip>
+          </div>
+          <div class="BlockedPeriodsPanel__presets">
+            <v-btn size="x-small" variant="text" @click="form.weekdays = [1, 2, 3, 4, 5, 6, 7]">
+              {{ $t('divercity.blockedPeriods.presets.everyDay') }}
+            </v-btn>
+            <v-btn size="x-small" variant="text" @click="form.weekdays = [1, 2, 3, 4, 5]">
+              {{ $t('divercity.blockedPeriods.presets.weekdays') }}
+            </v-btn>
+            <v-btn size="x-small" variant="text" @click="form.weekdays = [6, 7]">
+              {{ $t('divercity.blockedPeriods.presets.weekend') }}
+            </v-btn>
+          </div>
         </div>
 
-        <!-- Sélection des heures via v-select (08:30 à 17:30 par pas de 15m) -->
-        <div class="BlockedPeriodsPanel__timeRow">
+        <!-- 3. Horaires -->
+        <v-checkbox
+          v-model="form.allDay"
+          :label="$t('divercity.blockedPeriods.fields.allDay')"
+          density="compact"
+          hide-details
+        />
+        <div v-if="!form.allDay" class="BlockedPeriodsPanel__timeRow">
           <v-select
             v-model="form.startTime"
             :items="timeOptions"
@@ -40,66 +93,37 @@
 
         <div class="Form__fieldCtn">
           <label class="Form__label">{{ $t('divercity.blockedPeriods.fields.reason') }}</label>
-          <v-text-field density="compact" variant="outlined" v-model="form.reason" />
+          <v-text-field density="compact" variant="outlined" hide-details v-model="form.reason" />
         </div>
 
-        <v-checkbox
-          v-model="form.isRecurring"
-          :label="$t('divercity.blockedPeriods.recurrence.enable')"
-          hide-details
-        />
-
-        <template v-if="form.isRecurring">
-          <p class="BlockedPeriodsPanel__recurrenceInfo" v-if="selectedWeekdayLabel">
-            {{ $t('divercity.blockedPeriods.recurrence.info', { weekday: selectedWeekdayLabel }) }}
+        <!-- 4. Aperçu calculé par l'API (mêmes règles qu'à l'enregistrement) -->
+        <div v-if="preview" class="BlockedPeriodsPanel__preview">
+          <p class="BlockedPeriodsPanel__previewCount">
+            {{ $t('divercity.blockedPeriods.preview.count', preview.dates.length) }}
           </p>
-          <v-radio-group v-model="form.recurrenceEndMode" inline density="compact" hide-details>
-            <v-radio :label="$t('divercity.blockedPeriods.recurrence.untilDate')" value="date" />
-            <v-radio
-              :label="$t('divercity.blockedPeriods.recurrence.occurrenceCount')"
-              value="count"
-            />
-          </v-radio-group>
-          <v-text-field
-            v-if="form.recurrenceEndMode === 'date'"
-            type="date"
+          <p v-if="preview.dates.length" class="BlockedPeriodsPanel__previewDates">
+            {{ previewDatesLabel }}
+          </p>
+          <v-alert
+            v-if="skippedBookings.length"
+            type="warning"
+            variant="tonal"
             density="compact"
-            variant="outlined"
-            v-model="form.recurrenceEndDate"
-            :label="$t('divercity.blockedPeriods.recurrence.untilDate')"
-          />
-          <v-text-field
-            v-else
-            type="number"
+            class="mt-2"
+          >
+            {{ $t('divercity.blockedPeriods.preview.skippedBookings', { dates: skippedBookings }) }}
+          </v-alert>
+          <v-alert
+            v-if="skippedBlocked.length"
+            type="info"
+            variant="tonal"
             density="compact"
-            variant="outlined"
-            v-model.number="form.recurrenceCount"
-            :min="1"
-            :max="MAX_RECURRENCE_OCCURRENCES"
-            :label="$t('divercity.blockedPeriods.recurrence.occurrenceCount')"
-          />
-        </template>
+            class="mt-2"
+          >
+            {{ $t('divercity.blockedPeriods.preview.skippedBlocked', { dates: skippedBlocked }) }}
+          </v-alert>
+        </div>
 
-        <v-alert
-          v-if="form.isRecurring && recurrenceConflictDates.length"
-          type="warning"
-          variant="tonal"
-          density="compact"
-        >
-          {{
-            $t('divercity.blockedPeriods.recurrence.conflictWarning', {
-              dates: recurrenceConflictDates.join(', ')
-            })
-          }}
-        </v-alert>
-        <v-alert
-          v-else-if="!form.isRecurring && bookingConflict"
-          type="warning"
-          variant="tonal"
-          density="compact"
-        >
-          {{ $t('divercity.blockedPeriods.errors.bookingConflict') }}
-        </v-alert>
         <v-alert v-if="formError" type="error" variant="tonal" density="compact">
           {{ formError }}
         </v-alert>
@@ -107,13 +131,14 @@
         <v-btn
           color="main-red"
           :loading="isSubmitting"
-          :disabled="
-            (form.isRecurring ? recurrenceConflictDates.length > 0 : bookingConflict) ||
-            isLoadingDayAvailability
-          "
+          :disabled="!preview || !preview.dates.length || isLoadingPreview"
           @click="submit"
         >
-          {{ $t('divercity.blockedPeriods.submit') }}
+          {{
+            preview && preview.dates.length > 1
+              ? $t('divercity.blockedPeriods.submitMany', { count: preview.dates.length })
+              : $t('divercity.blockedPeriods.submit')
+          }}
         </v-btn>
       </div>
     </div>
@@ -179,57 +204,178 @@ import { useBlockedPeriodsStore } from '@/stores/divercity/blockedPeriodsStore'
 import { NotificationType } from '@/models/enums/app/NotificationType'
 import { addNotification } from '@/services/notifications/NotificationService'
 import { i18n } from '@/plugins/i18n'
-import type { SpaceAvailability } from '@/models/interfaces/divercity/Booking'
+import type { BlockedPeriodBatchResult } from '@/models/interfaces/divercity/BlockedPeriod'
 import { SpacesService } from '@/services/divercity/SpacesService'
 import { computed, onMounted, ref, watch } from 'vue'
 import { DatePicker as VCDatePicker } from 'v-calendar'
 import 'v-calendar/style.css'
 import { getHalfHourTimeOptions } from '@/services/utils/divercity/timeSlots'
 
-const MAX_RECURRENCE_OCCURRENCES = 104
+/** Jours de la semaine, numérotés comme côté API (1 = lundi ... 7 = dimanche). */
+const WEEKDAYS = [
+  { value: 1, label: 'Lun' },
+  { value: 2, label: 'Mar' },
+  { value: 3, label: 'Mer' },
+  { value: 4, label: 'Jeu' },
+  { value: 5, label: 'Ven' },
+  { value: 6, label: 'Sam' },
+  { value: 7, label: 'Dim' }
+]
+/** « Toute la journée » : horaires d'ouverture du tiers-lieu. */
+const OPENING_TIME = '08:30'
+const CLOSING_TIME = '17:30'
+const PREVIEW_MAX_DATES = 12
 
 const spacesStore = useSpacesStore()
 const blockedPeriodsStore = useBlockedPeriodsStore()
 const space = computed(() => spacesStore.mainSpace)
-const dayAvailability = ref<SpaceAvailability[]>([])
-const isLoadingDayAvailability = ref(false)
 
 const selectedDate = ref<Date | null>(null)
-const form = ref({
-  date: '',
-  startTime: '',
-  endTime: '',
-  reason: '',
-  isRecurring: false,
-  recurrenceEndMode: 'date' as 'date' | 'count',
-  recurrenceEndDate: '',
-  recurrenceCount: 4
-})
+// Le calendrier suit la date de début saisie, pour voir l'aperçu en pointillés.
+const calendarRef = ref<{ move: (date: Date) => Promise<boolean> } | null>(null)
+const todayIso = toISODate(new Date())
+
+function emptyForm() {
+  return {
+    startDate: '',
+    endDate: '',
+    weekdays: [1, 2, 3, 4, 5, 6, 7],
+    allDay: false,
+    startTime: '',
+    endTime: '',
+    reason: ''
+  }
+}
+
+const form = ref(emptyForm())
+watch(
+  () => form.value.startDate,
+  (startDate) => {
+    if (startDate) calendarRef.value?.move(new Date(`${startDate}T00:00:00`))
+  }
+)
 const formError = ref('')
 const isSubmitting = ref(false)
 const deletingId = ref<string | null>(null)
 const unblockingSeriesId = ref<string | null>(null)
-const recurrenceConflictDates = ref<string[]>([])
+const preview = ref<BlockedPeriodBatchResult | null>(null)
+const isLoadingPreview = ref(false)
 
-// Heures restreintes de 08:30 à 17:30
 const timeOptions = getHalfHourTimeOptions()
 
-watch(
-  () => form.value.date,
-  async (newDate) => {
-    dayAvailability.value = []
-    if (!newDate || !space.value) return
-    isLoadingDayAvailability.value = true
-    try {
-      dayAvailability.value = await SpacesService.getSpaceAvailability(
-        space.value.id,
-        newDate,
-        newDate
-      )
-    } finally {
-      isLoadingDayAvailability.value = false
-    }
+const isRange = computed(
+  () => !!form.value.startDate && !!form.value.endDate && form.value.endDate > form.value.startDate
+)
+const startTime = computed(() => (form.value.allDay ? OPENING_TIME : form.value.startTime))
+const endTime = computed(() => (form.value.allDay ? CLOSING_TIME : form.value.endTime))
+
+function toggleWeekday(day: number) {
+  form.value.weekdays = form.value.weekdays.includes(day)
+    ? form.value.weekdays.filter((d) => d !== day)
+    : [...form.value.weekdays, day].sort()
+}
+
+/** Corps commun à l'aperçu et à l'enregistrement. */
+function batchPayload() {
+  return {
+    space: `/api/spaces/${space.value!.id}`,
+    startDate: form.value.startDate,
+    endDate: isRange.value ? form.value.endDate : form.value.startDate,
+    weekdays: isRange.value ? form.value.weekdays : [],
+    startTime: startTime.value,
+    endTime: endTime.value,
+    ...(form.value.reason ? { reason: form.value.reason } : {})
   }
+}
+
+/** Message d'erreur de saisie, ou null si l'aperçu peut être calculé. */
+function validationError(): string | null {
+  if (!form.value.startDate || !startTime.value || !endTime.value) return null
+  if (startTime.value >= endTime.value)
+    return i18n.t('divercity.blockedPeriods.errors.invalidRange')
+  if (isRange.value && !form.value.weekdays.length) {
+    return i18n.t('divercity.blockedPeriods.errors.noWeekday')
+  }
+  return null
+}
+
+let previewTimer: ReturnType<typeof setTimeout> | undefined
+let previewRequestId = 0
+
+watch(
+  () => [
+    form.value.startDate,
+    form.value.endDate,
+    form.value.weekdays,
+    startTime.value,
+    endTime.value
+  ],
+  () => {
+    clearTimeout(previewTimer)
+    formError.value = validationError() ?? ''
+    if (
+      !space.value ||
+      !form.value.startDate ||
+      !startTime.value ||
+      !endTime.value ||
+      formError.value
+    ) {
+      preview.value = null
+      return
+    }
+    previewTimer = setTimeout(loadPreview, 300)
+  },
+  { deep: true }
+)
+
+async function loadPreview() {
+  const requestId = ++previewRequestId
+  isLoadingPreview.value = true
+  try {
+    const result = await SpacesService.postBlockedPeriodsBatch({ ...batchPayload(), dryRun: true })
+    if (requestId === previewRequestId) preview.value = result
+  } catch (error) {
+    if (requestId === previewRequestId) {
+      preview.value = null
+      formError.value = apiErrorMessage(error)
+    }
+  } finally {
+    if (requestId === previewRequestId) isLoadingPreview.value = false
+  }
+}
+
+function apiErrorMessage(error: unknown): string {
+  const detail = (error as { response?: { data?: { detail?: string } } })?.response?.data?.detail
+  return detail || i18n.t('divercity.blockedPeriods.submitError')
+}
+
+function formatShortDate(iso: string): string {
+  return new Date(`${iso}T00:00:00`).toLocaleDateString('fr-FR', {
+    weekday: 'short',
+    day: 'numeric',
+    month: 'short'
+  })
+}
+
+const previewDatesLabel = computed(() => {
+  const dates = preview.value?.dates ?? []
+  const shown = dates.slice(0, PREVIEW_MAX_DATES).map(formatShortDate).join(', ')
+  return dates.length > PREVIEW_MAX_DATES
+    ? `${shown} ${i18n.t('divercity.blockedPeriods.preview.more', { count: dates.length - PREVIEW_MAX_DATES })}`
+    : shown
+})
+
+const skippedBookings = computed(() =>
+  (preview.value?.skipped ?? [])
+    .filter((s) => s.reason === 'booking')
+    .map((s) => formatShortDate(s.date))
+    .join(', ')
+)
+const skippedBlocked = computed(() =>
+  (preview.value?.skipped ?? [])
+    .filter((s) => s.reason === 'already_blocked')
+    .map((s) => formatShortDate(s.date))
+    .join(', ')
 )
 
 onMounted(async () => {
@@ -244,13 +390,13 @@ const sortedBlockedPeriods = computed(() =>
   )
 )
 
-const calendarAttributes = computed(() =>
-  blockedPeriodsStore.blockedPeriods.map((period) => ({
+const calendarAttributes = computed(() => [
+  ...blockedPeriodsStore.blockedPeriods.map((period) => ({
     key: period.id,
-    dates: new Date(period.date),
+    dates: new Date(`${period.date.split('T')[0]}T00:00:00`),
     highlight: {
       style: {
-        backgroundColor: 'rgba(249, 115, 22, 0.7)', // au lieu de '#F97316' en plein
+        backgroundColor: 'rgba(249, 115, 22, 0.7)',
         borderRadius: '50%'
       },
       contentStyle: {
@@ -258,21 +404,24 @@ const calendarAttributes = computed(() =>
         fontWeight: '600'
       }
     }
+  })),
+  // Aperçu : dates qui seront bloquées (cercle pointillé)
+  ...(preview.value?.dates ?? []).map((date) => ({
+    key: `preview-${date}`,
+    dates: new Date(`${date}T00:00:00`),
+    highlight: {
+      style: {
+        backgroundColor: 'transparent',
+        border: '2px dashed #f97316',
+        borderRadius: '50%'
+      },
+      contentStyle: { color: '#f97316', fontWeight: '700' }
+    }
   }))
-)
-
-const bookingConflict = computed(() => {
-  if (!form.value.startTime || !form.value.endTime) return false
-  return dayAvailability.value.some(
-    (slot) =>
-      slot.type === 'booking' &&
-      form.value.startTime < slot.endTime &&
-      slot.startTime < form.value.endTime
-  )
-})
+])
 
 function formatDate(date: string): string {
-  return new Date(date).toLocaleDateString('fr-FR', {
+  return new Date(`${date.split('T')[0]}T00:00:00`).toLocaleDateString('fr-FR', {
     weekday: 'short',
     day: 'numeric',
     month: 'long'
@@ -285,70 +434,6 @@ function toISODate(date: Date): string {
   const day = String(date.getDate()).padStart(2, '0')
   return `${year}-${month}-${day}`
 }
-
-function addDays(date: Date, days: number): Date {
-  const d = new Date(date)
-  d.setDate(d.getDate() + days)
-  return d
-}
-
-const selectedWeekdayLabel = computed(() => {
-  if (!form.value.date) return ''
-  return new Date(form.value.date).toLocaleDateString('fr-FR', { weekday: 'long' })
-})
-
-const recurrenceDates = computed<string[]>(() => {
-  if (!form.value.date) return []
-  if (!form.value.isRecurring) return [form.value.date]
-  const start = new Date(form.value.date)
-  const dates: string[] = []
-  if (form.value.recurrenceEndMode === 'count') {
-    const count = Math.min(Math.max(form.value.recurrenceCount || 0, 1), MAX_RECURRENCE_OCCURRENCES)
-    for (let i = 0; i < count; i++) dates.push(toISODate(addDays(start, i * 7)))
-  } else if (form.value.recurrenceEndDate) {
-    const end = new Date(form.value.recurrenceEndDate)
-    let current = start
-    let safety = 0
-    while (current <= end && safety < MAX_RECURRENCE_OCCURRENCES) {
-      dates.push(toISODate(current))
-      current = addDays(current, 7)
-      safety++
-    }
-  }
-  return dates
-})
-
-async function checkRecurrenceConflicts() {
-  recurrenceConflictDates.value = []
-  if (!space.value || !form.value.startTime || !form.value.endTime) return
-  const conflicts: string[] = []
-  for (const date of recurrenceDates.value) {
-    const dayAvail = await SpacesService.getSpaceAvailability(space.value.id, date, date)
-    const hasConflict = dayAvail.some(
-      (slot) =>
-        slot.type === 'booking' &&
-        form.value.startTime < slot.endTime &&
-        slot.startTime < form.value.endTime
-    )
-    if (hasConflict) conflicts.push(date)
-  }
-  recurrenceConflictDates.value = conflicts
-}
-
-watch(
-  [
-    () => form.value.isRecurring,
-    () => form.value.recurrenceEndMode,
-    () => form.value.recurrenceEndDate,
-    () => form.value.recurrenceCount,
-    () => form.value.startTime,
-    () => form.value.endTime,
-    () => form.value.date
-  ],
-  () => {
-    if (form.value.isRecurring) checkRecurrenceConflicts()
-  }
-)
 
 const filteredBlockedPeriods = computed(() => {
   if (!selectedDate.value) return sortedBlockedPeriods.value
@@ -393,71 +478,35 @@ async function unblockWholeSeries(recurrenceGroupId: string) {
   unblockingSeriesId.value = null
 }
 
-function resetForm() {
-  form.value = {
-    date: '',
-    startTime: '',
-    endTime: '',
-    reason: '',
-    isRecurring: false,
-    recurrenceEndMode: 'date',
-    recurrenceEndDate: '',
-    recurrenceCount: 4
-  }
-  recurrenceConflictDates.value = []
-}
-
 async function submit() {
   formError.value = ''
   if (!space.value) return
-  if (!form.value.date || !form.value.startTime || !form.value.endTime) {
+  if (!form.value.startDate || !startTime.value || !endTime.value) {
     formError.value = i18n.t('divercity.blockedPeriods.errors.missingFields')
     return
   }
-  if (form.value.startTime >= form.value.endTime) {
-    formError.value = i18n.t('divercity.blockedPeriods.errors.invalidRange')
-    return
-  }
-
-  if (form.value.isRecurring) {
-    if (form.value.recurrenceEndMode === 'date' && !form.value.recurrenceEndDate) {
-      formError.value = i18n.t('divercity.blockedPeriods.recurrence.errors.missingEndDate')
-      return
-    }
-    if (recurrenceConflictDates.value.length) {
-      formError.value = i18n.t('divercity.blockedPeriods.errors.bookingConflict')
-      return
-    }
-  } else if (bookingConflict.value) {
-    formError.value = i18n.t('divercity.blockedPeriods.errors.bookingConflict')
+  const error = validationError()
+  if (error) {
+    formError.value = error
     return
   }
 
   isSubmitting.value = true
   try {
-    const basePayload = {
-      space: `/api/spaces/${space.value.id}`,
-      startTime: form.value.startTime,
-      endTime: form.value.endTime,
-      ...(form.value.reason ? { reason: form.value.reason } : {})
-    }
-
-    if (form.value.isRecurring) {
-      const recurrenceGroupId = crypto.randomUUID()
-      await blockedPeriodsStore.addRecurringBlockedPeriods(
-        recurrenceDates.value.map((date) => ({ ...basePayload, date, recurrenceGroupId }))
-      )
-    } else {
-      await blockedPeriodsStore.addBlockedPeriod({ ...basePayload, date: form.value.date })
-    }
-
-    resetForm()
-    addNotification(i18n.t('divercity.blockedPeriods.submitSuccess'), NotificationType.SUCCESS)
-  } catch (error) {
+    const result = await SpacesService.postBlockedPeriodsBatch(batchPayload())
+    await blockedPeriodsStore.getBlockedPeriods(space.value.id)
+    form.value = emptyForm()
+    preview.value = null
+    addNotification(
+      i18n.t('divercity.blockedPeriods.submitSuccessMany', result.created),
+      NotificationType.SUCCESS
+    )
+  } catch (err) {
+    formError.value = apiErrorMessage(err)
     addNotification(
       i18n.t('divercity.blockedPeriods.submitError'),
       NotificationType.ERROR,
-      error as string
+      err as string
     )
   }
   isSubmitting.value = false
@@ -520,10 +569,49 @@ async function submit() {
     }
   }
 
-  &__recurrenceInfo {
-    font-size: $font-size-sm;
+  &__hint {
+    font-size: $font-size-xs;
     color: rgb(var(--v-theme-main-grey-dark));
+    margin: -0.75rem 0 0;
+  }
+
+  &__calendarCtn &__hint {
+    margin-top: 0.5rem;
+  }
+
+  &__weekdays {
+    display: flex;
+    flex-direction: column;
+    gap: 0.4rem;
+  }
+
+  &__weekdayChips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem;
+  }
+
+  &__presets {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.25rem;
+  }
+
+  &__preview {
+    padding: 0.75rem 1rem;
+    border: 1px dashed #f97316;
+    border-radius: $dim-radius;
+    background: rgba(249, 115, 22, 0.05);
+  }
+
+  &__previewCount {
+    font-weight: 700;
     margin: 0;
+  }
+
+  &__previewDates {
+    font-size: $font-size-sm;
+    margin: 0.25rem 0 0;
   }
 
   &__listHeader {

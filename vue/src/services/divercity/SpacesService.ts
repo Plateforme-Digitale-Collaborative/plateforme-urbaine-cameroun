@@ -15,6 +15,8 @@ import type {
 import type { PublicBooking } from '@/models/interfaces/divercity/Booking'
 import type {
   BlockedPeriod,
+  BlockedPeriodBatchResult,
+  BlockedPeriodBatchSubmission,
   BlockedPeriodSubmission
 } from '@/models/interfaces/divercity/BlockedPeriod'
 
@@ -183,6 +185,13 @@ export class SpacesService {
 
   static async postBlockedPeriod(blockedPeriod: BlockedPeriodSubmission): Promise<BlockedPeriod> {
     return (await apiClient.post('/api/blocked_periods', blockedPeriod)).data
+  }
+
+  /** Blocage (ou aperçu, dryRun) d'une plage de dates en une seule requête. */
+  static async postBlockedPeriodsBatch(
+    payload: BlockedPeriodBatchSubmission
+  ): Promise<BlockedPeriodBatchResult> {
+    return (await apiClient.post('/api/divercity/blocked-periods/batch', payload)).data
   }
 
   static async deleteBlockedPeriod(id: string): Promise<void> {

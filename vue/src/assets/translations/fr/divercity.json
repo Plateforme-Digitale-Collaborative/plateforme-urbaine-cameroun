@@ -322,14 +322,34 @@
       },
       "dayFree": "Aucune réservation ce jour, l'espace est disponible.",
       "pickSlot": "Choisissez un créneau",
-      "bookThisSlot": "Réserver ce créneau"
+      "bookThisSlot": "Réserver ce créneau",
+      "pastDay": "Cette date est passée : vous pouvez consulter les créneaux occupés, mais plus réserver."
     },
     "blockedPeriods": {
       "addTitle": "Bloquer une période",
       "fields": {
         "date": "Date",
+        "startDate": "Du",
+        "endDate": "Au (facultatif)",
+        "weekdays": "Jours concernés",
+        "allDay": "Toute la journée (08:30 - 17:30)",
         "reason": "Motif (facultatif)"
       },
+      "rangeHint": "Laissez « Au » vide pour bloquer une seule journée.",
+      "presets": {
+        "everyDay": "Tous les jours",
+        "weekdays": "Lundi au vendredi",
+        "weekend": "Week-end"
+      },
+      "preview": {
+        "count": "Aucune date à bloquer | 1 date sera bloquée | {n} dates seront bloquées",
+        "more": "et {count} autres",
+        "skippedBookings": "Ignorées car une réservation acceptée occupe déjà ce créneau : {dates}",
+        "skippedBlocked": "Ignorées car déjà bloquées sur ce créneau : {dates}",
+        "calendarLegend": "Cercles en pointillés : dates qui vont être bloquées."
+      },
+      "submitMany": "Bloquer ces {count} dates",
+      "submitSuccessMany": "Aucune date bloquée | 1 date a été bloquée | {n} dates ont été bloquées",
       "recurrence": {
         "enable": "Répéter chaque semaine",
         "info": "Se répétera chaque {weekday}",
@@ -356,6 +376,7 @@
       "errors": {
         "missingFields": "Merci de renseigner une date et des horaires de début et de fin",
         "invalidRange": "L'heure de fin doit être après l'heure de début",
+        "noWeekday": "Choisissez au moins un jour de la semaine",
         "bookingConflict": "Ce créneau chevauche une réservation existante et ne peut pas être bloqué"
       }
     },
